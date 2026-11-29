@@ -21,6 +21,7 @@ pnpm run db:generate
 pnpm --filter @24f/db exec prisma migrate deploy
 
 echo "==> [4/5] Building all applications..."
+rm -rf apps/admin/.next apps/web/.next apps/admin/tsconfig.tsbuildinfo apps/web/tsconfig.tsbuildinfo
 pnpm -r run build
 
 echo "==> [5/5] Starting / Reloading PM2 services via ecosystem.config.cjs..."
