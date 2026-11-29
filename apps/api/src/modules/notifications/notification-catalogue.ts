@@ -35,11 +35,11 @@ export const NOTIFICATION_CATALOGUE = {
 
   // ----- Worker: payments -----
   withdrawal_requested: { audience: 'worker', category: 'payments', title: 'Withdrawal requested', body: 'It’s on its way to {method}.', link: '/worker/wallet/withdrawals?ref={wd_ref}', mandatory: true, prefKey: 'payout_updates', email: true },
-  withdrawal_processing: { audience: 'worker', category: 'payments', title: 'Withdrawal processing · {amount}', body: 'We’re sending it to {method}.', link: '/worker/wallet/withdrawals?ref={wd_ref}', mandatory: true, prefKey: 'payout_updates' },
+  withdrawal_processing: { audience: 'worker', category: 'payments', title: 'Withdrawal processing · {amount}', body: 'We’re sending it to {method}.', link: '/worker/wallet/withdrawals?ref={wd_ref}', mandatory: true, prefKey: 'payout_updates', email: true },
   withdrawal_paid: { audience: 'worker', category: 'payments', title: 'Withdrawal paid · {amount}', body: 'Sent to your mobile wallet ending {last3}.', link: '/worker/wallet/withdrawals?ref={wd_ref}', mandatory: true, prefKey: 'payout_updates', email: true },
   withdrawal_rejected: { audience: 'worker', category: 'payments', title: 'Withdrawal rejected and refunded', body: '{reason} {amount} is back in your balance.', link: '/worker/wallet/withdrawals?ref={wd_ref}', mandatory: true, prefKey: 'payout_updates', email: true },
   withdrawal_failed: { audience: 'worker', category: 'payments', title: 'Withdrawal failed · {amount} refunded', body: '{reason} {amount} is back in your balance.', link: '/worker/wallet/withdrawals?ref={wd_ref}', mandatory: true, prefKey: 'payout_updates', email: true },
-  withdrawal_cancelled: { audience: 'worker', category: 'payments', title: 'Withdrawal cancelled', body: '{amount} is back in your balance.', link: '/worker/wallet/withdrawals?ref={wd_ref}', mandatory: true, prefKey: 'payout_updates' },
+  withdrawal_cancelled: { audience: 'worker', category: 'payments', title: 'Withdrawal cancelled', body: '{amount} is back in your balance.', link: '/worker/wallet/withdrawals?ref={wd_ref}', mandatory: true, prefKey: 'payout_updates', email: true },
 
   // ----- Referral -----
   referral_commission: { audience: 'worker', category: 'referrals', title: 'Referral bonus · +{amount}', body: '5% of {friend}’s first task.', link: '/worker/referral', prefKey: 'referral_earnings', email: true },

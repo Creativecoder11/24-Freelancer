@@ -18,7 +18,8 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "script": "TS_NODE_TRANSPILE_ONLY=1 TS_NODE_COMPILER_OPTIONS='{\"module\":\"commonjs\",\"moduleResolution\":\"node\",\"resolvePackageJsonExports\":false}' node -r ts-node/register",
-    "demo:passwords": "pnpm run script scripts/set-demo-passwords.ts"
+    "demo:passwords": "pnpm run script scripts/set-demo-passwords.ts",
+    "email:preview": "pnpm run script scripts/email-preview.ts"
   },
   "dependencies": {
     "@24f/db": "workspace:*",
@@ -38,6 +39,7 @@
     "helmet": "^8.0.0",
     "ioredis": "^5.4.1",
     "nanoid": "^5.0.9",
+    "nodemailer": "10.5.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "sharp": "^0.35.5",

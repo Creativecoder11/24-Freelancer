@@ -23,6 +23,7 @@ import { DepositsModule } from './modules/deposits/deposits.module';
 // Worker app (jobs, reservations, submissions, uploads, disputes, notifications)
 import { ScheduleModule } from '@nestjs/schedule';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { MailModule } from './modules/mail/mail.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { ReservationsModule } from './modules/reservations/reservations.module';
 import { WorkerModule } from './modules/worker/worker.module';
@@ -40,7 +41,7 @@ import { KycModule } from './modules/kyc/kyc.module';
 import { ReferralModule } from './modules/referral/referral.module';
 
 @Module({
-  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]), PrismaModule, SettingsModule, LedgerModule, PublicModule, RedisModule, AuthModule, MeModule, EmployerCoreModule, EmployerModule, JobsModule, ReviewModule, EmployerWalletModule, DepositsModule, ScheduleModule.forRoot(), NotificationsModule, UploadsModule, ReservationsModule, WorkerModule, SubmissionsModule, DisputesModule, FxModule, PayoutMethodsModule, WorkerWalletModule, WithdrawalsModule, KycModule, ReferralModule, AdminModule],
+  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]), PrismaModule, MailModule, SettingsModule, LedgerModule, PublicModule, RedisModule, AuthModule, MeModule, EmployerCoreModule, EmployerModule, JobsModule, ReviewModule, EmployerWalletModule, DepositsModule, ScheduleModule.forRoot(), NotificationsModule, UploadsModule, ReservationsModule, WorkerModule, SubmissionsModule, DisputesModule, FxModule, PayoutMethodsModule, WorkerWalletModule, WithdrawalsModule, KycModule, ReferralModule, AdminModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_FILTER, useClass: ErrorFilter },

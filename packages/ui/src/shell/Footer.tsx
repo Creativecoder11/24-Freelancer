@@ -39,8 +39,16 @@ const COLUMNS: { title: string; links: { label: string; href: string; external?:
   },
 ];
 
+export interface FooterProps {
+  /** Support mailbox, listed last under Support as a mailto link. */
+  supportEmail?: string;
+}
+
 /** Footer (Figma 12:197): inverse navy, 4 link columns, legal bar. */
-export function Footer() {
+export function Footer({ supportEmail }: FooterProps = {}) {
+  const columns = supportEmail
+    ? COLUMNS.map((col) => (col.title === 'Support' ? { ...col, links: [...col.links, { label: supportEmail, href: `mailto:${supportEmail}` }] } : col))
+    : COLUMNS;
   return (
     <footer className="bg-inverse text-fg-inverse">
       <div className="mx-auto max-w-container px-5 pb-8 pt-16 tablet:px-8 desktop:px-0">
@@ -52,13 +60,19 @@ export function Footer() {
             </p>
           </div>
           <div className="grid grid-cols-2 gap-8 tablet:col-span-1 desktop:contents">
-            {COLUMNS.map((col) => (
+            {columns.map((col) => (
               <nav key={col.title} aria-label={col.title}>
                 <h2 className="text-label-md text-fg-inverse">{col.title}</h2>
                 <ul className="mt-4 space-y-3">
                   {col.links.map((l) => (
                     <li key={l.label}>
-                      {l.external ? (
+                      {l.href.startsWith('mailto:') ? (
+                        // Narrow columns wrap the address after the "@", not mid-word.
+                        <a href={l.href} className="text-body-sm text-fg-inverse-secondary [overflow-wrap:anywhere] hover:text-fg-inverse">
+                          {l.label.split('@')[0]}@<wbr />
+                          {l.label.split('@').slice(1).join('@')}
+                        </a>
+                      ) : l.external ? (
                         <a href={l.href} target="_blank" rel="noopener noreferrer" className="text-body-sm text-fg-inverse-secondary hover:text-fg-inverse">
                           {l.label}
                         </a>

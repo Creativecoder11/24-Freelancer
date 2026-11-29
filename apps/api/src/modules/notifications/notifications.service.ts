@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Prisma, type PrismaClient } from '@24f/db';
 import {
   LOCKED_PREFERENCE_MESSAGE,
@@ -14,6 +14,7 @@ import {
 import { PrismaService } from '../../common/prisma.service';
 import { ApiError } from '../../common/api-error';
 import { SettingsService } from '../settings/settings.service';
+import { MailService } from '../mail/mail.service';
 import { LOCKED_PREF_KEYS, NOTIFICATION_CATALOGUE, PREFERENCE_DEFAULTS, render, type CatalogueEntry, type NotificationType } from './notification-catalogue';
 
 type Tx = Prisma.TransactionClient | PrismaClient;
@@ -53,8 +54,8 @@ function decodeCursor(cursor: string | null | undefined): { at: Date; id: string
  *   await notifications.notify('task_approved', workerId, { reward: '$0.120', job, employer, ref }, { tx });
  *
  * Preferences gate non-mandatory types; a missing preference row means the catalogue default.
- * Email delivery is queued by the email module (Doc 11 §7.4) when it exists; this service only
- * records the in-app row and logs the email intent.
+ * Types marked `email` in the catalogue are also emailed through MailService (Doc 11 §7.4),
+ * in the background and only once the in-app row is committed.
  */
 @Injectable()
 export class NotificationsService {
@@ -63,6 +64,7 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
+    @Optional() private readonly mail?: MailService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -81,7 +83,11 @@ export class NotificationsService {
         inApp = pref ? pref.inAppEnabled : fallback;
         email = email && (pref ? pref.emailEnabled : fallback);
       }
-      if (!inApp) return null;
+      if (!inApp) {
+        // In-app off but email on: there is no row to wait for, so only send outside a transaction.
+        if (email && !opts.tx) this.mail?.notification({ userId, type, title: render(def.title, vars), body: render(def.body, vars), linkPath: def.link ? render(def.link, vars) : null, vars });
+        return null;
+      }
       let audience: Audience = opts.audience ?? (def.audience === 'active' ? 'worker' : def.audience);
       if (!opts.audience && def.audience === 'active') {
         const u = await tx.user.findUnique({ where: { id: userId }, select: { activeMode: true } });
@@ -107,7 +113,7 @@ export class NotificationsService {
           expiresAt: new Date(Date.now() + days * 86_400_000),
         },
       });
-      if (email) this.log.debug(`email intent ${type} → ${userId}`);
+      if (email) this.mail?.notification({ userId, type, title: row.title, body: row.body, linkPath: row.linkPath, vars, notificationId: row.id, inTx: !!opts.tx });
       return row;
     } catch (e) {
       // A notification must never break the business action that triggered it.

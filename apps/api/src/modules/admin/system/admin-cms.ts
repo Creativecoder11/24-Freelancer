@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Injectable, Logger, Param, Patch, Post, Query, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Injectable, Param, Patch, Post, Query, UseGuards, UseInterceptors } from '@nestjs/common';
 import { Prisma } from '@24f/db';
 import { PrismaService } from '../../../common/prisma.service';
 import { RedisService } from '../../../common/redis.service';
@@ -7,6 +7,8 @@ import { getEnv } from '../../../config/env';
 import { AdminGuard, AdminAuditInterceptor } from '../core/admin.guard';
 import { Admin, Perms, type AdminCtx } from '../core/admin-context';
 import { AuditService } from '../core/audit.service';
+import { MailService } from '../../mail/mail.service';
+import { supportReply, ticketId } from '../../mail/email-templates';
 import { bool, iso, isUnique, needEnum, needText, optText, paged, paging, type Q } from '../core/helpers';
 
 const CONTACT_STATUS = ['new', 'in_progress', 'answered', 'closed', 'spam'] as const;
@@ -16,11 +18,11 @@ const PLACEMENTS = ['home', 'help'] as const;
 /** Support inbox and content CMS (Doc 06 §6.14–6.16; Doc 09 SCR-ADM-15/16/17, §16). */
 @Injectable()
 export class AdminCmsService {
-  private readonly log = new Logger('AdminCms');
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly audit: AuditService,
+    private readonly mail: MailService,
   ) {}
 
   private get db() {
@@ -108,8 +110,12 @@ export class AdminCmsService {
       await tx.contactMessage.update({ where: { id }, data: { status, answeredAt: close ? now : m.answeredAt, assignedAdminId: m.assignedAdminId ?? ctx.id } });
       await this.audit.record(ctx, { action: 'contact.reply', entityType: 'contact_message', entityId: id, after: { status, length: body.length } }, tx);
     });
-    // Email delivery uses the log driver in local dev (EMAIL_PROVIDER=log).
-    this.log.log(`[email] to=${m.email} subject="Re: your message to 24 Freelancing" chars=${body.length}`);
+    // Sent from support@ with Reply-To support@, in the same thread as the ticket confirmation.
+    this.mail.support(m.email, supportReply({ ticket: ticketId(m.id), reply: body, original: m.message, url: `${getEnv().WEB_APP_URL.replace(/\/$/, '')}/help` }), {
+      name: m.fullName,
+      tag: 'support_reply',
+      inReplyTo: this.mail.ticketMessageId(m.id),
+    });
     return { id, status, answered_at: close ? now.toISOString() : iso(m.answeredAt) };
   }
 

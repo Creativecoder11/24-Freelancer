@@ -12,7 +12,7 @@ import type {
   UploadPurpose,
   WorkerReservation,
 } from '@24f/shared';
-import { isHttpsUrl, jobVisibleIn, LINK_INVALID_MESSAGE } from '@24f/shared';
+import { formatDateTime, formatReward, isHttpsUrl, jobVisibleIn, LINK_INVALID_MESSAGE } from '@24f/shared';
 import { PrismaService } from '../../common/prisma.service';
 import { RedisService } from '../../common/redis.service';
 import { ApiError } from '../../common/api-error';
@@ -23,6 +23,7 @@ import { UploadsService } from '../uploads/uploads.service';
 import { EmployerCore, dec, expectedReserve } from '../employer/employer-common';
 import { iso, isUniqueViolation, recordEvent, reward3, type Tx } from '../worker/worker-common';
 import { ProofChecksService } from './proof-checks.service';
+import { MailService } from '../mail/mail.service';
 
 type ReservationRow = Prisma.SlotReservationGetPayload<object>;
 type JobRow = Prisma.JobGetPayload<object>;
@@ -61,6 +62,7 @@ export class ReservationsService {
     private readonly uploads: UploadsService,
     private readonly core: EmployerCore,
     private readonly checks: ProofChecksService,
+    private readonly mail: MailService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -116,7 +118,7 @@ export class ReservationsService {
     for (const s of stale) await this.expireOne(s.id);
 
     try {
-      return await this.prisma.db.$transaction(async (tx) => {
+      const out = await this.prisma.db.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'worker-start:' + userId}, 0))`;
         const found = await tx.job.findUnique({ where: { publicId }, select: { id: true } });
         if (!found) throw new ApiError('NOT_FOUND');
@@ -164,9 +166,27 @@ export class ReservationsService {
         await recordEvent(tx, r.id, null, 'slot_reserved', { type: 'user', userId });
         return { created: true, body: { reservation: await this.view(r, job), task_link_url: job.taskLinkUrl, slots_left: Math.max(updated.slotsLeft ?? 0, 0) } };
       });
+      if (out.created) void this.emailReserved(userId, publicId, out.body.reservation.expires_at);
+      return out;
     } catch (e) {
       if (isUniqueViolation(e)) throw new ApiError('ALREADY_SUBMITTED');
       throw e;
+    }
+  }
+
+  /** "Task started" email, after commit. Never affects the reservation. */
+  private async emailReserved(userId: string, publicId: string, expiresAt: string) {
+    try {
+      const job = await this.prisma.db.job.findUnique({ where: { publicId }, select: { title: true, rewardUsd: true } });
+      if (!job) return;
+      this.mail.notification({
+        userId,
+        type: 'task_reserved',
+        linkPath: `/worker/jobs/${publicId}`,
+        vars: { job: job.title, reward: job.rewardUsd ? formatReward(job.rewardUsd.toString()) : null, expires: `${formatDateTime(expiresAt)} (GMT+6)` },
+      });
+    } catch (e) {
+      this.log.warn(`task_reserved email ${publicId}: ${String(e)}`);
     }
   }
 
@@ -404,6 +424,18 @@ export class ReservationsService {
       });
       await recordEvent(tx, r.id, sub.id, 'submitted', { type: 'user', userId });
       return { sub, attempt, job };
+    });
+    this.mail.notification({
+      userId,
+      type: 'submission_received',
+      linkPath: `/worker/tasks/${result.sub.publicRef}`,
+      vars: {
+        job: result.job.title,
+        ref: result.sub.publicRef,
+        reward: formatReward(result.sub.rewardUsd.toString()),
+        review_due: `${formatDateTime(result.sub.reviewDueAt)} (GMT+6)`,
+        auto: result.job.autoApprove ? '1' : '',
+      },
     });
     // After commit: proof auto-check (FR-SYS-019). It informs, never decides.
     setImmediate(() => void this.checks.run(result.sub.id, result.attempt.id).catch((e) => this.log.warn(`auto-check ${result.sub.publicRef}: ${String(e)}`)));

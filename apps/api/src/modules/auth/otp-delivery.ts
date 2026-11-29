@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { OtpChannel, OtpPurpose } from '@24f/shared';
 import { getEnv } from '../../config/env';
 import { RedisService } from '../../common/redis.service';
+import { MailService } from '../mail/mail.service';
+import { otpEmail } from '../mail/email-templates';
 
 export interface OtpMessage {
   channel: OtpChannel;
@@ -50,7 +52,10 @@ export class LogOtpDelivery extends OtpDeliveryAdapter {
 @Injectable()
 export class EmailOtpDelivery extends OtpDeliveryAdapter {
   private readonly log = new Logger('EmailOtpDelivery');
-  constructor(private readonly redis: RedisService) {
+  constructor(
+    private readonly redis: RedisService,
+    private readonly mail?: MailService,
+  ) {
     super();
   }
 
@@ -64,6 +69,12 @@ export class EmailOtpDelivery extends OtpDeliveryAdapter {
       await this.redis.client.set(`otp:last:${m.destination}`, m.code, 'EX', m.expiresMinutes * 60);
     } else {
       this.log.log(`[Email OTP] sent (${m.purpose})`);
+    }
+
+    // SMTP (EMAIL_PROVIDER=smtp) first, in the site's email layout; Resend stays as a fallback.
+    if (this.mail?.enabled && m.destination.includes('@')) {
+      this.mail.otp(m.destination, otpEmail({ code: m.code, purpose: PURPOSE_TEXT[m.purpose] ?? 'to continue', minutes: m.expiresMinutes }));
+      return;
     }
 
     const resendKey = process.env.RESEND_API_KEY;
@@ -107,11 +118,11 @@ export class EmailOtpDelivery extends OtpDeliveryAdapter {
 
 export const otpDeliveryProvider = {
   provide: OtpDeliveryAdapter,
-  inject: [RedisService],
-  useFactory: (redis: RedisService) => {
+  inject: [RedisService, MailService],
+  useFactory: (redis: RedisService, mail: MailService) => {
     const driver = getEnv().OTP_DELIVERY_DRIVER;
     if (process.env.RESEND_API_KEY || driver === 'email') {
-      return new EmailOtpDelivery(redis);
+      return new EmailOtpDelivery(redis, mail);
     }
     return new LogOtpDelivery(redis);
   },

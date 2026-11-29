@@ -249,7 +249,7 @@ export class AdminWorkService {
       await tx.submissionEvent.create({ data: { reservationId: s.reservationId, submissionId: s.id, eventType: 'rejected', actorType: 'admin', actorAdminId: ctx.id, data: { reason_code: code } } });
       await this.audit.record(ctx, { action: 'submission.admin_decide', entityType: 'submission', entityId: s.id, entityRef: s.publicRef, reason, before: { status: s.status }, after: { status: 'rejected', reason_code: code } }, tx);
     });
-    await this.notify.user(s.workerUserId, { type: 'task_rejected', audience: 'worker', category: 'tasks', title: 'Submission rejected', body: `24 Freelancing reviewed ${s.publicRef}: ${reason}`, linkPath: `/worker/tasks/${s.publicRef}` });
+    await this.notify.user(s.workerUserId, { type: 'task_rejected', audience: 'worker', category: 'tasks', title: 'Submission rejected', body: `24 Freelancing reviewed ${s.publicRef}: ${reason}`, linkPath: `/worker/tasks/${s.publicRef}`, emailVars: { ref: s.publicRef } });
     return { ref, status: 'rejected', decision_source: 'admin' };
   }
 
@@ -365,8 +365,8 @@ export class AdminWorkService {
     });
     if (res.paid) await this.approval.afterApproval(res.paid.outcome, 'admin');
     const s = res.d.submission;
-    await this.notify.user(s.workerUserId, { type: 'dispute_resolved', audience: 'worker', category: 'tasks', title: outcome === 'worker' ? 'Decided in your favour' : 'Decision upheld', body: note, linkPath: `/worker/tasks/${s.publicRef}` });
-    await this.notify.user(s.employerUserId, { type: 'dispute_resolved', audience: 'employer', category: 'tasks', title: `Dispute ${res.d.publicRef} decided`, body: note });
+    await this.notify.user(s.workerUserId, { type: 'dispute_resolved', audience: 'worker', category: 'tasks', title: outcome === 'worker' ? 'Decided in your favour' : 'Decision upheld', body: note, linkPath: `/worker/tasks/${s.publicRef}`, emailVars: { dispute_ref: res.d.publicRef, ref: s.publicRef } });
+    await this.notify.user(s.employerUserId, { type: 'dispute_resolved', audience: 'employer', category: 'tasks', title: `Dispute ${res.d.publicRef} decided`, body: note, emailVars: { dispute_ref: res.d.publicRef, ref: s.publicRef } });
     return outcome === 'worker'
       ? { ref, status: 'resolved_worker', submission_status: 'approved', paid_usd: m3(s.rewardUsd), paid_from: res.paid!.from, ledger_ref: res.paid!.ltx.publicRef }
       : { ref, status: 'resolved_employer', resubmit_deadline: iso(res.deadline) };

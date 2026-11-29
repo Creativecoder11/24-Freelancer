@@ -26,7 +26,7 @@ export interface Channel {
   title: string;
   description: string;
   action: string;
-  /** 'chat' opens the live-chat widget; otherwise an internal path or external URL. */
+  /** 'chat' opens the live-chat widget; otherwise an internal path, a mailto: link or an external URL. */
   href: string | 'chat';
 }
 
@@ -50,6 +50,10 @@ export function ChannelList({ channels, className }: { channels: Channel[]; clas
             <NextLink href={c.href} className="channel-action">
               {c.action}
             </NextLink>
+          ) : c.href.startsWith('mailto:') ? (
+            <a href={c.href} className="channel-action">
+              {c.action}
+            </a>
           ) : (
             <a href={c.href} target="_blank" rel="noopener noreferrer" className="channel-action">
               {c.action}

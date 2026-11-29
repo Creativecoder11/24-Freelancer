@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Footer } from '@24f/ui';
+import { SUPPORT_EMAIL } from '@24f/shared';
 import { PublicNavbar } from '@/components/public/PublicNavbar';
 import { ErrorScreen } from '@/components/public/ErrorScreen';
 
@@ -21,7 +22,7 @@ export default function NotFound() {
           ]}
         />
       </main>
-      <Footer />
+      <Footer supportEmail={SUPPORT_EMAIL} />
     </>
   );
 }

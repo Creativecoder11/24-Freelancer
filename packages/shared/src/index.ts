@@ -18,6 +18,9 @@ export * from './schemas/public';
 export * from './schemas/worker';
 export * from './worker-types';
 
+/** Public support mailbox: website contact links, email footers and support Reply-To. */
+export const SUPPORT_EMAIL = 'support@24freelancing.com';
+
 /** Cookie names (Doc 11, Canonical §16.5). */
 export const COOKIE_NAMES = {
   refresh: 'fl_rt',

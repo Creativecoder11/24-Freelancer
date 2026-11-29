@@ -176,7 +176,7 @@ export class AdminDepositsService {
       await tx.deposit.update({ where: { id: d.id }, data: { status: 'completed', completedAt: new Date(), amountReceivedUsd: pd(amount), creditedAmountUsd: pd(amount), creditLedgerTxId: t.id, needsReview: false, providerPaymentId: d.providerPaymentId ?? providerRef } });
       return { d, t };
     });
-    await this.notify.user(r.d.employerUserId, { type: 'deposit_completed', audience: 'employer', category: 'payments', title: `Deposit completed · $${m2(amount)}`, body: `$${m2(amount)} was added to your balance.`, linkPath: `/employer/wallet/deposits/${r.d.publicRef}`, mandatory: true });
+    await this.notify.user(r.d.employerUserId, { type: 'deposit_completed', audience: 'employer', category: 'payments', title: `Deposit completed · $${m2(amount)}`, body: `$${m2(amount)} was added to your balance.`, linkPath: `/employer/wallet/deposits/${r.d.publicRef}`, mandatory: true, emailVars: { amount: `$${m2(amount)}`, ref: r.d.publicRef } });
     return r;
   }
 
@@ -244,7 +244,7 @@ export class AdminDepositsService {
       await tx.deposit.update({ where: { id: d.id }, data: { status: 'failed', failedAt: new Date(), failureReason: reason } });
       await this.audit.record(ctx, { action: 'deposit.decline', entityType: 'deposit', entityId: d.id, entityRef: d.publicRef, reason, before: { status: d.status }, after: { status: 'failed' } }, tx);
     });
-    await this.notify.user(d.employerUserId, { type: 'deposit_failed', audience: 'employer', category: 'payments', title: 'Deposit declined', body: `Deposit ${d.publicRef} was declined: ${reason}`, linkPath: `/employer/wallet/deposits/${d.publicRef}`, mandatory: true });
+    await this.notify.user(d.employerUserId, { type: 'deposit_failed', audience: 'employer', category: 'payments', title: 'Deposit declined', body: `Deposit ${d.publicRef} was declined: ${reason}`, linkPath: `/employer/wallet/deposits/${d.publicRef}`, mandatory: true, emailVars: { amount: `$${m2(d.amountUsd)}`, ref: d.publicRef, reason } });
     return { ref: d.publicRef, status: 'failed', failure_reason: reason };
   }
 
@@ -268,7 +268,7 @@ export class AdminDepositsService {
       await tx.deposit.update({ where: { id: d.id }, data: { status: 'failed', failedAt: new Date(), failureReason: reason } });
       await this.audit.record(ctx, { action: 'deposit.mark_failed', entityType: 'deposit', entityId: d.id, entityRef: d.publicRef, reason, before: { status: d.status }, after: { status: 'failed' } }, tx);
     });
-    await this.notify.user(d.employerUserId, { type: 'deposit_failed', audience: 'employer', category: 'payments', title: 'Deposit failed', body: `Deposit ${d.publicRef} failed: ${reason}`, linkPath: `/employer/wallet/deposits/${d.publicRef}` });
+    await this.notify.user(d.employerUserId, { type: 'deposit_failed', audience: 'employer', category: 'payments', title: 'Deposit failed', body: `Deposit ${d.publicRef} failed: ${reason}`, linkPath: `/employer/wallet/deposits/${d.publicRef}`, emailVars: { amount: `$${m2(d.amountUsd)}`, ref: d.publicRef, reason } });
     return { ref: d.publicRef, status: 'failed', failure_reason: reason };
   }
 
@@ -302,7 +302,7 @@ export class AdminDepositsService {
       }
       return { d, t, full, reversed };
     });
-    await this.notify.user(out.d.employerUserId, { type: 'deposit_refunded', audience: 'employer', category: 'payments', title: `Deposit refund · $${m2(amount)}`, body: `$${m2(amount.minus(fee))} is on its way to your original payment method.`, linkPath: `/employer/wallet/deposits/${out.d.publicRef}` });
+    await this.notify.user(out.d.employerUserId, { type: 'deposit_refunded', audience: 'employer', category: 'payments', title: `Deposit refund · $${m2(amount)}`, body: `$${m2(amount.minus(fee))} is on its way to your original payment method.`, linkPath: `/employer/wallet/deposits/${out.d.publicRef}`, emailVars: { amount: `$${m2(amount.minus(fee))}`, fee: fee.gt(0) ? `$${m2(fee)}` : null, ref: out.d.publicRef } });
     return out;
   }
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SUPPORT_EMAIL } from '@24f/shared';
 
 /**
  * Environment schema (Doc 11 §4.3). Parsed once at boot: an invalid value stops the
@@ -131,7 +132,23 @@ export const envSchema = z
     /** false = skip all OTP steps (sign-up verification, 2-step on new device). Re-enable before launch. */
     AUTH_OTP_ENABLED: bool(true),
     EMAIL_PROVIDER: z.enum(['log', 'smtp', 'ses', 'postmark']).default('log'),
-    EMAIL_FROM: str('24 Freelancing <no-reply@24freelancing.local>'),
+    EMAIL_FROM: str('24 Freelancing <no-reply@24freelancing.com>'),
+
+    // ----- SMTP (EMAIL_PROVIDER=smtp). Zoho: smtp.zoho.com, port 465, SSL. -----
+    SMTP_HOST: optionalStr(),
+    SMTP_PORT: int(465),
+    /** true = TLS from the first byte (port 465); false = STARTTLS (port 587). */
+    SMTP_SECURE: bool(true),
+    /** Login for EMAIL_FROM. Zoho only lets a login send as its own address. */
+    SMTP_USER: optionalStr(),
+    SMTP_PASS: optionalStr(),
+    /** Shown in every email footer and on the website; Reply-To on all mail. */
+    SUPPORT_EMAIL: str(SUPPORT_EMAIL),
+    /** Sender for support-ticket mail (confirmations and agent replies). */
+    SUPPORT_EMAIL_FROM: str(`24 Freelancing Support <${SUPPORT_EMAIL}>`),
+    /** Login for SUPPORT_EMAIL_FROM. Unset: support mail goes out through SMTP_USER as EMAIL_FROM. */
+    SUPPORT_SMTP_USER: optionalStr(),
+    SUPPORT_SMTP_PASS: optionalStr(),
     SMS_PROVIDER: z.enum(['log', 'sslwireless', 'alphasms', 'bulksmsbd']).default('log'),
     SMS_SENDER_ID: str('24Freelance'),
 
@@ -165,6 +182,12 @@ export const envSchema = z
     }
     if (prodLike && !env.COOKIE_SECURE)
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['COOKIE_SECURE'], message: 'must be true outside local/test' });
+    if (env.EMAIL_PROVIDER === 'smtp') {
+      for (const k of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'] as const)
+        if (!env[k]) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [k], message: 'required when EMAIL_PROVIDER=smtp' });
+      if (!!env.SUPPORT_SMTP_USER !== !!env.SUPPORT_SMTP_PASS)
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SUPPORT_SMTP_PASS'], message: 'set SUPPORT_SMTP_USER and SUPPORT_SMTP_PASS together' });
+    }
     if (prodLike && env.DEV_ENDPOINTS_ENABLED)
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['DEV_ENDPOINTS_ENABLED'], message: 'dev endpoints are local/test only' });
   });

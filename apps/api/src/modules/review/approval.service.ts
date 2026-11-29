@@ -2,7 +2,7 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { Prisma } from '@24f/db';
 import Decimal from 'decimal.js';
-import { formatReward } from '@24f/shared';
+import { formatDateTime, formatReward } from '@24f/shared';
 import { ApiError } from '../../common/api-error';
 import { SettingsService } from '../settings/settings.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -317,7 +317,8 @@ export class ApprovalService {
       const profile = await tx.employerProfile.findUnique({ where: { userId: employerId }, select: { businessName: true } });
       return { sub, job, fix, deadline, now, employerName: profile?.businessName ?? 'The employer' };
     });
-    const vars = { employer: out.employerName, job: out.job.title, ref: out.sub.publicRef };
+    // `reason` and `deadline` feed the email; the in-app templates don't use them.
+    const vars = { employer: out.employerName, job: out.job.title, ref: out.sub.publicRef, reason: dto.reason_text, deadline: out.deadline ? `${formatDateTime(out.deadline)} (GMT+6)` : null };
     try {
       if (this.notifications) await this.notifications.notify(out.fix ? 'submission_needs_fix' : 'submission_rejected', out.sub.workerUserId, vars, { data: { submission_ref: out.sub.publicRef } });
       else

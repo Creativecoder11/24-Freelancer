@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import type { PublicConfig } from '@24f/shared';
+import { SUPPORT_EMAIL, type PublicConfig } from '@24f/shared';
 import { apiTry } from '@/lib/api/server';
 import { MarketingMotion } from '@/components/marketing/MarketingMotion';
 import { Promises } from '@/components/marketing/home/Sections';
@@ -30,6 +30,7 @@ export default async function AboutPage() {
   const social = config?.social;
   const channels: Channel[] = [
     { title: 'Live support', description: 'Fastest for task and payment questions', action: 'Open chat', href: 'chat' },
+    { title: 'Email support', description: SUPPORT_EMAIL, action: 'Email us', href: `mailto:${SUPPORT_EMAIL}` },
     ...(social?.facebook_page ? [{ title: 'Facebook page', description: shortUrl(social.facebook_page), action: 'Visit', href: social.facebook_page }] : []),
     ...(social?.facebook_group ? [{ title: 'Facebook group', description: 'Community questions and updates', action: 'Join', href: social.facebook_group }] : []),
     ...(social?.youtube ? [{ title: 'YouTube', description: 'Guides and walkthroughs', action: 'Watch', href: social.youtube }] : []),
@@ -79,7 +80,11 @@ export default async function AboutPage() {
             Contact us
           </h2>
           <p className="mt-2 max-w-[760px] text-body-md text-fg-secondary">
-            Questions about a task, a payment or your account? Send us a message or use live support for the fastest reply.
+            Questions about a task, a payment or your account? Send us a message, email{' '}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-fg-brand underline-offset-2 hover:underline">
+              {SUPPORT_EMAIL}
+            </a>{' '}
+            or use live support for the fastest reply.
           </p>
         </div>
         <div className="mt-6 grid gap-6 desktop:grid-cols-[760px_416px] desktop:justify-between">

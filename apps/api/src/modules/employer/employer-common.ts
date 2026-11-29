@@ -1,9 +1,11 @@
-import { Global, Injectable, Logger, Module } from '@nestjs/common';
+import { Global, Injectable, Logger, Module, Optional } from '@nestjs/common';
 import { Prisma, type Job, type PrismaClient } from '@24f/db';
 import Decimal from 'decimal.js';
 import { PrismaService } from '../../common/prisma.service';
 import { ApiError } from '../../common/api-error';
 import { LedgerService } from '../ledger/ledger.service';
+import { MailService } from '../mail/mail.service';
+import type { Vars } from '../mail/email-templates';
 
 export type Tx = Prisma.TransactionClient | PrismaClient;
 
@@ -71,6 +73,8 @@ export interface NotifyInput {
   data?: Record<string, unknown>;
   dedupeKey?: string;
   mandatory?: boolean;
+  /** Values for the email version (amount, ref…). Types with an email template are emailed either way. */
+  emailVars?: Vars;
 }
 
 /**
@@ -86,6 +90,7 @@ export class EmployerCore {
   constructor(
     readonly prisma: PrismaService,
     readonly ledger: LedgerService,
+    @Optional() private readonly mail?: MailService,
   ) {}
 
   get db() {
@@ -190,7 +195,7 @@ export class EmployerCore {
         const dup = await tx.notification.findFirst({ where: { userId: n.userId, dedupeKey: n.dedupeKey }, select: { id: true } });
         if (dup) return;
       }
-      await tx.notification.create({
+      const row = await tx.notification.create({
         data: {
           userId: n.userId,
           audience: n.audience,
@@ -205,6 +210,7 @@ export class EmployerCore {
           expiresAt: new Date(Date.now() + days * 86_400_000),
         },
       });
+      this.mail?.notification({ userId: n.userId, type: n.type, title: row.title, body: row.body, linkPath: row.linkPath, vars: n.emailVars, notificationId: row.id, inTx: tx !== this.db });
     } catch (e) {
       this.log.warn(`notify ${n.type} failed: ${e instanceof Error ? e.message : String(e)}`);
     }

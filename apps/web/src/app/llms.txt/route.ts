@@ -1,4 +1,4 @@
-import type { HelpArticleRow, PublicCategory, PublicConfig } from '@24f/shared';
+import { SUPPORT_EMAIL, type HelpArticleRow, type PublicCategory, type PublicConfig } from '@24f/shared';
 import { apiTry } from '@/lib/api/server';
 import { SITE_DESCRIPTION, SITE_NAME, abs } from '@/lib/site';
 
@@ -56,6 +56,7 @@ Optional promotions (Top, Pin) give a job more visibility.
 - [Recent payouts](${abs('/payout-history')}): latest paid withdrawals (names partly hidden)
 - [Help center & FAQ](${abs('/help')})
 - [About & contact](${abs('/about')})
+- Support email: ${SUPPORT_EMAIL}
 
 ## Help articles
 ${help || `- [Help center](${abs('/help')})`}

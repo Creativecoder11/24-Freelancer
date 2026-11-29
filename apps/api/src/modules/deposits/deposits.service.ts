@@ -11,6 +11,8 @@ import { ReferralCreditService } from '../employer/referral-credit';
 import { EmployerWalletService, METHOD_LABEL } from '../employer-wallet/employer-wallet.service';
 import { CHANNELS, channelLabel, isManualChannel, normalizeRef, type ManualChannel } from './manual-channels';
 import { JobsService } from '../jobs/jobs.service';
+import { MailService } from '../mail/mail.service';
+import { formatDateTime } from '@24f/shared';
 import { MockPaymentProvider, canonicalJson, mockSign, type PaymentProviderAdapter } from './payment-provider';
 
 const PROVIDER_SLOTS = ['bkash', 'nagad', 'aggregator', 'crypto', 'mock'] as const;
@@ -45,6 +47,7 @@ export class DepositsService implements OnModuleInit, OnModuleDestroy {
     private readonly jobs: JobsService,
     private readonly redis: RedisService,
     private readonly referrals: ReferralCreditService,
+    private readonly mail: MailService,
   ) {
     this.mock = new MockPaymentProvider(redis);
     if (paymentsMockEnabled()) this.adapters.set('mock', this.mock);
@@ -141,6 +144,12 @@ export class DepositsService implements OnModuleInit, OnModuleDestroy {
       await this.db.deposit.update({ where: { id: dep.id }, data: { checkoutUrl } });
       if (returnTo) await this.redis.client.set(`deposit:return:${dep.publicRef}`, returnTo, 'EX', 86_400).catch(() => undefined);
       const bal = await this.core.balances(userId);
+      this.mail.notification({
+        userId,
+        type: 'deposit_submitted',
+        linkPath: checkoutUrl,
+        vars: { amount: `$${amount.toFixed(2)}`, ref: dep.publicRef, method: this.methodLabel(dep), trx_id: trxId, charge: charge ? `৳${charge.toFixed(2)}` : null },
+      });
       return {
         ref: dep.publicRef,
         status: 'pending',
@@ -170,6 +179,12 @@ export class DepositsService implements OnModuleInit, OnModuleDestroy {
     try {
       const session = await adapter.createPayment({ ref: dep.publicRef, amountUsd: amount.toFixed(2), chargeAmountBdt: charge?.toFixed(2) ?? null, method: dep.method, webOrigin, expiresAt });
       await this.db.deposit.update({ where: { id: dep.id }, data: { providerPaymentId: session.providerPaymentId, checkoutUrl: session.checkoutUrl } });
+      this.mail.notification({
+        userId,
+        type: 'deposit_initiated',
+        linkPath: `/employer/wallet/deposits/${dep.publicRef}`,
+        vars: { amount: `$${amount.toFixed(2)}`, ref: dep.publicRef, method: this.methodLabel(dep), charge: charge ? `৳${charge.toFixed(2)}` : null, expires: `${formatDateTime(expiresAt)} (GMT+6)` },
+      });
       if (returnTo) await this.redis.client.set(`deposit:return:${dep.publicRef}`, returnTo, 'EX', 86_400).catch(() => undefined);
       const bal = await this.core.balances(userId);
       return {
@@ -369,6 +384,7 @@ export class DepositsService implements OnModuleInit, OnModuleDestroy {
       data: { deposit_ref: d.publicRef, amount: amount.toFixed(6) },
       mandatory: true,
       dedupeKey: `deposit-completed:${d.publicRef}`,
+      emailVars: { amount: `$${usd2(amount)}`, ref: d.publicRef, method: this.methodLabel(d), balance: `$${usd2(bal.total)}` },
     });
     await this.depositCommission(d.id).catch((e) => this.log.error(`deposit commission ${d.publicRef}: ${String(e)}`));
     await this.autoResume(d.employerUserId).catch((e) => this.log.error(`auto-resume ${d.publicRef}: ${String(e)}`));

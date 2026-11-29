@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@24f/db';
 import {
+  CONTACT_TOPIC,
+  enumLabel,
+  formatDateTime,
   initials,
   maskName,
   type ContactInput,
@@ -13,6 +16,9 @@ import { PrismaService } from '../../common/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { ApiError } from '../../common/api-error';
 import { UploadsService } from '../uploads/uploads.service';
+import { MailService } from '../mail/mail.service';
+import { supportTicketReceived, ticketId } from '../mail/email-templates';
+import { getEnv } from '../../config/env';
 import { PINNED_SQL, PIN_FIRST_SQL, STARTED_SQL, TOPPED_THEN_NEWEST_SQL, proofLabel, toJobCard, type JobRowRaw } from './job-mapper';
 
 /** A-53 filter buckets on est_minutes. */
@@ -38,6 +44,7 @@ export class PublicService {
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
     private readonly uploads: UploadsService,
+    private readonly mail: MailService,
   ) {}
 
   // Scheduled jobs stay hidden until starts_at. Public pages show every location (workers are filtered).
@@ -284,6 +291,18 @@ export class PublicService {
         userAgent: ua?.slice(0, 512) ?? null,
       },
     });
+    // Confirmation from support@, threaded with the agent's later replies.
+    this.mail.support(
+      msg.email,
+      supportTicketReceived({
+        ticket: ticketId(msg.id),
+        topic: enumLabel(CONTACT_TOPIC, msg.topic),
+        message: msg.message,
+        received: `${formatDateTime(msg.createdAt)} (GMT+6)`,
+        url: `${getEnv().WEB_APP_URL.replace(/\/$/, '')}/help`,
+      }),
+      { name: msg.fullName, tag: 'support_ticket_received', messageId: this.mail.ticketMessageId(msg.id) },
+    );
     return { id: msg.id, status: 'received' };
   }
 

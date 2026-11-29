@@ -230,7 +230,7 @@ export class AdminWithdrawalsService {
       await tx.withdrawalEvent.create({ data: { withdrawalId: w.id, fromStatus: 'processing', toStatus: 'failed', actorType: 'admin', actorAdminId: ctx.id, note: text.slice(0, 300) } });
       return { upd, ref: t.publicRef };
     });
-    await this.notify.user(w.upd.userId, { type: 'withdrawal_failed', audience: 'worker', category: 'payments', title: `Withdrawal failed and refunded · $${m2(w.upd.amountUsd)}`, body: `${text} The amount is back in your balance.`, linkPath: `/worker/wallet/withdrawals/${w.upd.publicRef}`, mandatory: true });
+    await this.notify.user(w.upd.userId, { type: 'withdrawal_failed', audience: 'worker', category: 'payments', title: `Withdrawal failed and refunded · $${m2(w.upd.amountUsd)}`, body: `${text} The amount is back in your balance.`, linkPath: `/worker/wallet/withdrawals/${w.upd.publicRef}`, mandatory: true, emailVars: { amount: `$${m2(w.upd.amountUsd)}`, wd_ref: w.upd.publicRef, reason: text } });
     return { r: w.upd, ledgerRef: w.ref };
   }
 

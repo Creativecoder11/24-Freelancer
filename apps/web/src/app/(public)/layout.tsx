@@ -1,4 +1,5 @@
 import { Footer } from '@24f/ui';
+import { SUPPORT_EMAIL } from '@24f/shared';
 import { PublicNavbar } from '@/components/public/PublicNavbar';
 import { SiteJsonLd } from '@/components/seo/JsonLd';
 
@@ -11,7 +12,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       </a>
       <PublicNavbar />
       <main id="main">{children}</main>
-      <Footer />
+      <Footer supportEmail={SUPPORT_EMAIL} />
     </>
   );
 }
