@@ -19,7 +19,7 @@ const PROVIDER_SLOTS = ['bkash', 'nagad', 'aggregator', 'crypto', 'mock'] as con
 
 /** Serialises everything that checks or credits one manual TrxID (transaction-scoped advisory lock). */
 export async function lockTrxId(tx: Prisma.TransactionClient, trxId: string) {
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'deposit-trx:' + trxId}))`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'deposit-trx:' + trxId}))`;
 }
 
 /**
