@@ -31,6 +31,13 @@ interface CloseResult {
   still_committed_usd: string;
 }
 
+/** POST /employer/jobs/:id/delete with `dry_run: true`: what still blocks the delete, and the refund. */
+interface DeletePreviewResult {
+  can_delete: boolean;
+  blockers: { code: string; count: number; message: string }[];
+  released_usd: string;
+}
+
 const slotWord = (n: number) => `${n} ${n === 1 ? 'slot' : 'slots'}`;
 
 /**
@@ -74,13 +81,24 @@ export function useJobActions(opts: { onDeleted?: () => void } = {}) {
     gcTime: 0,
   });
 
+  // Published jobs: check first (every submission must be decided), then show the refund.
+  const deletePreview = useQuery<DeletePreviewResult, ApiError>({
+    queryKey: ['employer', 'job', state?.job.public_id, 'delete-preview'],
+    queryFn: () => api.post<DeletePreviewResult>(`/employer/jobs/${state!.job.public_id}/delete`, { dry_run: true }),
+    enabled: state?.kind === 'delete' && state.job.status !== 'draft',
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const publishedDelete = state?.kind === 'delete' && state.job.status !== 'draft';
+  const deleteBlocked = publishedDelete && (!deletePreview.data || !deletePreview.data.can_delete);
+
   const m = useMutation({
     mutationFn: async ({ kind, job }: { kind: Kind; job: ActionJob }) => {
       const id = job.public_id;
       if (kind === 'pause') return api.post(`/employer/jobs/${id}/pause`, {});
       if (kind === 'resume') return api.post(`/employer/jobs/${id}/resume`, {});
       if (kind === 'close') return api.post(`/employer/jobs/${id}/close`, {});
-      if (kind === 'delete') return api.delete(`/employer/jobs/${id}`);
+      if (kind === 'delete') return job.status === 'draft' ? api.delete(`/employer/jobs/${id}`) : api.post<{ released_usd: string }>(`/employer/jobs/${id}/delete`, {});
       if (kind === 'promote')
         return api.post<{ pinned_until: string | null }>(`/employer/jobs/${id}/promote`, { kind: promo, expected_price_usd: promoPrice.toFixed(2) }, { headers: { 'Idempotency-Key': promoKey } });
       return api.post(`/employer/jobs/${id}/slots`, { add_slots: slots }, { headers: { 'Idempotency-Key': idemKey() } });
@@ -98,7 +116,7 @@ export function useJobActions(opts: { onDeleted?: () => void } = {}) {
             return Number(c.still_committed_usd) > 0 ? `${back} ${formatMoney(c.still_committed_usd)} is held for submitted work.` : back;
           })(),
         ],
-        delete: ['Draft deleted.', undefined],
+        delete: job.status === 'draft' ? ['Draft deleted.', undefined] : ['Job deleted', Number((r as { released_usd?: string }).released_usd ?? 0) > 0 ? `${formatMoney((r as { released_usd: string }).released_usd)} is back in your balance.` : undefined],
         slots: [
           'Workers added',
           [job.status === 'running' ? `${formatMoney((slots * reward).toFixed(6))} was deducted from your balance.` : '', workerFee > 0 ? `Fee: ${formatReward((slots * workerFee).toFixed(6))}.` : '']
@@ -121,6 +139,12 @@ export function useJobActions(opts: { onDeleted?: () => void } = {}) {
       if (e instanceof ApiError && e.code === 'QUOTE_CHANGED') {
         toast.show({ tone: 'warning', title: 'The price changed', body: e.message });
         void options.refetch();
+        return;
+      }
+      if (e instanceof ApiError && e.code === 'JOB_NOT_DELETABLE') {
+        toast.show({ tone: 'warning', title: 'This job can’t be deleted yet', body: e.message });
+        void deletePreview.refetch();
+        void invalidateEmployer(qc);
         return;
       }
       if (e instanceof ApiError && e.code === 'INSUFFICIENT_BALANCE') {
@@ -166,7 +190,7 @@ export function useJobActions(opts: { onDeleted?: () => void } = {}) {
     if (a.includes('resume')) items.push({ key: 'resume', label: 'Resume job', icon: 'play', onSelect: () => open('resume', job) });
     if (a.includes('duplicate')) items.push({ key: 'dup', label: 'Duplicate', icon: 'send', onSelect: () => duplicate.mutate(id) });
     if (a.includes('close')) items.push({ key: 'close', label: 'Close job', icon: 'x-circle', tone: 'danger', divider: true, onSelect: () => open('close', job) });
-    if (a.includes('delete')) items.push({ key: 'delete', label: 'Delete draft', icon: 'trash', tone: 'danger', divider: true, onSelect: () => open('delete', job) });
+    if (a.includes('delete')) items.push({ key: 'delete', label: job.status === 'draft' ? 'Delete draft' : 'Delete job', icon: 'trash', tone: 'danger', divider: !a.includes('close'), onSelect: () => open('delete', job) });
     return items;
   }
 
@@ -193,7 +217,16 @@ export function useJobActions(opts: { onDeleted?: () => void } = {}) {
       ok: 'Close job',
       destructive: true,
     },
-    delete: { title: 'Delete this draft?', body: 'This can’t be undone.', cancel: 'Cancel', ok: 'Delete draft', destructive: true },
+    delete:
+      job?.status === 'draft' || !job
+        ? { title: 'Delete this draft?', body: 'This can’t be undone.', cancel: 'Cancel', ok: 'Delete draft', destructive: true }
+        : {
+            title: 'Delete this job?',
+            body: 'Workers can’t see or start it any more, and it leaves your job list. Reviewed submissions and payments stay in your history. This can’t be undone.',
+            cancel: 'Keep job',
+            ok: 'Delete job',
+            destructive: true,
+          },
     slots: {
       title: 'Add workers',
       body: job?.status === 'running' ? `Each extra worker’s reward is deducted from your balance, plus a small admin fee per worker.` : 'The reward is deducted when you resume the job. The admin fee is paid now.',
@@ -226,7 +259,7 @@ export function useJobActions(opts: { onDeleted?: () => void } = {}) {
             {(state?.kind === 'slots' && slotsShort) || promoShort ? (
               <Button href={`/employer/wallet?add=${Math.max(10, Math.ceil(((state?.kind === 'promote' ? promoPrice : slotsTotal) - available) * 100) / 100).toFixed(2)}&return=${encodeURIComponent(`/employer/jobs/${job?.public_id}`)}`}>Add funds</Button>
             ) : (
-              <Button variant={c.destructive ? 'destructive' : 'primary'} onClick={go} loading={busy} loadingText="Saving…" disabled={state?.kind === 'promote' && !prices}>
+              <Button variant={c.destructive ? 'destructive' : 'primary'} onClick={go} loading={busy} loadingText="Saving…" disabled={(state?.kind === 'promote' && !prices) || deleteBlocked}>
                 {c.ok}
               </Button>
             )}
@@ -260,6 +293,7 @@ export function useJobActions(opts: { onDeleted?: () => void } = {}) {
         </div>
       ) : null}
       {state?.kind === 'close' ? <ClosePreview q={closePreview} /> : null}
+      {publishedDelete && job ? <DeletePreview q={deletePreview} jobId={job.public_id} /> : null}
       {state?.kind === 'promote' ? (
         <div className="space-y-3">
           <div role="radiogroup" aria-label="Promotion" className="space-y-2">
@@ -306,6 +340,41 @@ export function useJobActions(opts: { onDeleted?: () => void } = {}) {
   );
 
   return { open, menuItems, dialogs, duplicating: duplicate.isPending };
+}
+
+/** Delete dialog: what still needs a decision (Delete stays off), or the refund once nothing is pending. */
+function DeletePreview({ q, jobId }: { q: { data?: DeletePreviewResult; isPending: boolean; isError: boolean }; jobId: string }) {
+  if (q.isPending) return <div className="h-[96px] animate-pulse rounded-[12px] bg-subtle" aria-busy="true" aria-label="Checking the job" />;
+  if (q.isError || !q.data) return <p className="text-body-sm text-fg-danger">We couldn’t check this job. Close the dialog and try again.</p>;
+  const d = q.data;
+  if (!d.can_delete) {
+    const review = d.blockers.some((b) => b.code === 'in_review' || b.code === 'needs_fix' || b.code === 'dispute');
+    return (
+      <div className="space-y-3">
+        <div className="rounded-[12px] bg-warning-subtle px-4 py-3">
+          <p className="text-label-md text-fg-warning">Finish reviewing before you delete</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-body-sm text-fg">
+            {d.blockers.map((b) => (
+              <li key={b.code}>{b.message}</li>
+            ))}
+          </ul>
+        </div>
+        {review ? (
+          <Button variant="secondary" size="S" href={`/employer/submissions?job=${jobId}`}>
+            Review submissions
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+  return (
+    <dl className="rounded-[12px] bg-subtle px-4 py-3 text-body-sm">
+      <div className="flex justify-between gap-3 font-semibold">
+        <dt className="text-fg">Unused budget back to your balance</dt>
+        <dd className="tabular-nums text-fg-success">{formatMoney(d.released_usd)}</dd>
+      </div>
+    </dl>
+  );
 }
 
 /** Close dialog: what returns to the available balance now and what stays reserved for review. */

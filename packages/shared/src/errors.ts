@@ -104,7 +104,7 @@ export const ERROR_CODES = {
     status: 409,
     message: "This job was suspended by 24 Freelancing. Contact us if you think it's a mistake.",
   },
-  JOB_NOT_DELETABLE: { status: 409, message: "Published jobs can't be deleted. Close the job instead." },
+  JOB_NOT_DELETABLE: { status: 409, message: "This job can't be deleted yet. Review every submission on it first." },
   JOB_INCOMPLETE: { status: 422, message: 'Finish all the steps before publishing.' },
   JOB_CONTENT_BLOCKED: { status: 422, message: "This job can't be published." },
   POSTING_RULES_REQUIRED: { status: 422, message: 'Confirm the job follows the posting rules.' },

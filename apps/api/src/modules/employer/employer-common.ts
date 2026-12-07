@@ -52,14 +52,43 @@ export function allowedActions(j: Pick<Job, 'status' | 'pauseReason' | 'countInR
     case 'draft':
       return ['continue', 'duplicate', 'delete'];
     case 'running':
-      return ['review', 'edit', 'add_slots', 'promote', 'pause', 'duplicate', 'close'];
+      return ['review', 'edit', 'add_slots', 'promote', 'pause', 'duplicate', 'close', 'delete'];
     case 'paused':
-      return j.pauseReason === 'admin' ? ['review', 'duplicate', 'close'] : ['review', 'resume', 'edit', 'add_slots', 'duplicate', 'close'];
+      return j.pauseReason === 'admin' ? ['review', 'duplicate', 'close'] : ['review', 'resume', 'edit', 'add_slots', 'duplicate', 'close', 'delete'];
     case 'suspended':
       return ['review'];
     default:
-      return j.countInReview > 0 ? ['review', 'duplicate'] : ['view', 'duplicate'];
+      return j.countInReview > 0 ? ['review', 'duplicate', 'delete'] : ['view', 'duplicate', 'delete'];
   }
+}
+
+export interface DeleteBlocker {
+  code: 'held_by_admin' | 'in_review' | 'needs_fix' | 'in_progress' | 'dispute';
+  count: number;
+  message: string;
+}
+
+const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
+
+/**
+ * Why an employer can't delete a published job yet (client rule, Dec 2026): every submission must
+ * be decided first. Live reservations are counted from the table (not the counter) so a slot that
+ * has just timed out doesn't block the delete.
+ */
+export async function deleteBlockers(tx: Tx, j: Job): Promise<DeleteBlocker[]> {
+  const out: DeleteBlocker[] = [];
+  if (j.status === 'suspended' || (j.status === 'paused' && j.pauseReason === 'admin'))
+    out.push({ code: 'held_by_admin', count: 0, message: 'This job is on hold by 24 Freelancing. Contact support to remove it.' });
+  if (j.countInReview > 0)
+    out.push({ code: 'in_review', count: j.countInReview, message: `${n(j.countInReview, 'submission')} ${j.countInReview === 1 ? 'is' : 'are'} waiting for your review. Approve or reject ${j.countInReview === 1 ? 'it' : 'them'} first.` });
+  if (j.countNeedsFix > 0)
+    out.push({ code: 'needs_fix', count: j.countNeedsFix, message: `${n(j.countNeedsFix, 'submission')} ${j.countNeedsFix === 1 ? 'was' : 'were'} sent back for a fix. Review the resubmission, or wait until the fix time ends.` });
+  const working = await tx.slotReservation.count({ where: { jobId: j.id, status: 'active', expiresAt: { gt: new Date() } } });
+  if (working > 0)
+    out.push({ code: 'in_progress', count: working, message: `${n(working, 'worker')} ${working === 1 ? 'is' : 'are'} working on this job right now. Pause it so no one new starts, then delete it once their work is in and reviewed.` });
+  const disputes = await tx.submission.count({ where: { jobId: j.id, disputeOpen: true } });
+  if (disputes > 0) out.push({ code: 'dispute', count: disputes, message: `${n(disputes, 'dispute')} on this job ${disputes === 1 ? 'is' : 'are'} still open.` });
+  return out;
 }
 
 export interface NotifyInput {

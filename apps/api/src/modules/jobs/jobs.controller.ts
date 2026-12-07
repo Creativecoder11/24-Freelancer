@@ -106,6 +106,14 @@ export class JobsController {
     return this.jobs.resume(uid, id, body);
   }
 
+  /** Delete with a preview: `{ dry_run: true }` returns blockers and the refund, changing nothing. */
+  @Post('jobs/:publicId/delete')
+  @HttpCode(200)
+  @AllowStatus('active', 'restricted')
+  deleteJob(@CurrentUser('id') uid: string, @Param('publicId') id: string, @Body(new ZodPipe(closeBody)) body: z.infer<typeof closeBody>) {
+    return this.jobs.remove(uid, id, body);
+  }
+
   @Post('jobs/:publicId/close')
   @HttpCode(200)
   @AllowStatus('active', 'restricted')

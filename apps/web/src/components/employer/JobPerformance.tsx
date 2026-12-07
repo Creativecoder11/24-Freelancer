@@ -42,7 +42,7 @@ function Body({ d }: { d: Performance }) {
   ]
     .filter(Boolean)
     .join(' · ');
-  const overflow = actions.menuItems(aj).filter((i) => i.key === 'close' || (i.key === 'dup' && a.includes('add_slots')));
+  const overflow = actions.menuItems(aj).filter((i) => i.key === 'close' || i.key === 'delete' || (i.key === 'dup' && a.includes('add_slots')));
   return (
     <div ref={root} className="space-y-6">
       <NextLink href="/employer/jobs" className="hidden items-center gap-2 text-label-md text-fg-secondary hover:text-fg tablet:inline-flex">

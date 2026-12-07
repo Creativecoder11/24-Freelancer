@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { GOOGLE_SITE_VERIFICATION, GTM_ENABLED, GTM_ID, GTM_INIT_SCRIPT } from '@/lib/analytics';
 import { bricolage, caveat, inter } from '@/lib/fonts';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
 import { Providers } from './providers';
@@ -39,8 +40,8 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
   },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
-  // Google Search Console "HTML tag" method: set GOOGLE_SITE_VERIFICATION to the content value.
-  verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
+  // Google Search Console "HTML tag" method: server-rendered, so Google's verifier sees it without running JS.
+  verification: GOOGLE_SITE_VERIFICATION ? { google: GOOGLE_SITE_VERIFICATION } : undefined,
   formatDetection: { telephone: false },
 };
 
@@ -56,8 +57,26 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: "if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion')",
           }}
         />
+        {GTM_ENABLED ? (
+          <>
+            {/* Google Tag Manager (also delivers GA4). Client-side navigations are tracked by GA4's history events. */}
+            <script dangerouslySetInnerHTML={{ __html: GTM_INIT_SCRIPT }} />
+            <script async src={`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(GTM_ID)}`} />
+          </>
+        ) : null}
       </head>
       <body className="bg-surface">
+        {GTM_ENABLED ? (
+          <noscript>
+            <iframe
+              title="Google Tag Manager"
+              src={`https://www.googletagmanager.com/ns.html?id=${encodeURIComponent(GTM_ID)}`}
+              height="0"
+              width="0"
+              style={{ display: 'none', visibility: 'hidden' }}
+            />
+          </noscript>
+        ) : null}
         <Providers>{children}</Providers>
       </body>
     </html>

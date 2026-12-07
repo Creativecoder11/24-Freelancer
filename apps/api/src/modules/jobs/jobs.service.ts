@@ -9,6 +9,7 @@ import { UploadsService } from '../uploads/uploads.service';
 import {
   EmployerCore,
   allowedActions,
+  deleteBlockers,
   committed,
   dec,
   dhakaDate,
@@ -568,11 +569,40 @@ export class JobsService {
     }
   }
 
-  async remove(userId: string, publicId: string) {
-    const j = await this.core.ownJob(userId, publicId);
-    if (j.status !== 'draft') throw new ApiError('JOB_NOT_DELETABLE');
-    await this.db.job.update({ where: { id: j.id }, data: { deletedAt: new Date() } });
-    return { public_id: j.publicId, deleted: true };
+  /**
+   * Delete a job (soft delete). Drafts go at once. A published job needs every submission decided
+   * first (deleteBlockers); a running or paused job is closed in the same step and all unused budget
+   * returns to the available balance. Submissions, payments and ledger rows stay; the job leaves every
+   * list. `dry_run` returns the blockers and the refund without changing anything.
+   */
+  async remove(userId: string, publicId: string, body: { dry_run?: boolean } = {}) {
+    const own = await this.core.ownJob(userId, publicId);
+    if (own.status === 'draft') {
+      if (body.dry_run) return { public_id: own.publicId, status: own.status, dry_run: true, can_delete: true, blockers: [], released_usd: '0.00' };
+      await this.db.job.update({ where: { id: own.id }, data: { deletedAt: new Date() } });
+      return { public_id: own.publicId, deleted: true, released_usd: '0.00' };
+    }
+    return this.db.$transaction(async (tx) => {
+      const job = await this.core.lockJob(tx, own.id);
+      const blockers = await deleteBlockers(tx, job);
+      const live = job.status === 'running' || job.status === 'paused';
+      // Whatever is still reserved and not held for a decided-later slot goes back now.
+      const release = Decimal.max(0, dec(job.reserveOutstandingUsd).minus(expectedReserve(job, 'cancelled')));
+      if (body.dry_run) return { public_id: job.publicId, status: job.status, dry_run: true, can_delete: blockers.length === 0, blockers, released_usd: usd2(release) };
+      if (blockers.length) throw new ApiError('JOB_NOT_DELETABLE', blockers[0]!.message, undefined, { blockers });
+      const t = await this.core.moveReserve(tx, job, 'release', release, `job:${job.publicId}:delete`, { title: job.title, reason: 'job deleted, unused budget' }, { userId });
+      const now = new Date();
+      await tx.job.update({
+        where: { id: job.id },
+        data: {
+          ...(live ? { status: 'cancelled' as const, closeReason: 'employer_closed' as const, closedAt: now, pauseReason: null } : {}),
+          deletedAt: now,
+          version: { increment: 1 },
+        },
+      });
+      const after = await this.core.balances(userId, tx);
+      return { public_id: job.publicId, deleted: true, released_usd: usd2(release), available_after_usd: usd2(after.available), ledger_ref: t?.publicRef ?? null };
+    });
   }
 
   // ---------------------------------------------------------------- quote and publish
