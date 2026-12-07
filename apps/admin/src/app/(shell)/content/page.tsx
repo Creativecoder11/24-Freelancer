@@ -92,7 +92,7 @@ function Content() {
       <div id="cms">
         {tab === 'faqs' ? (
           <>
-            <div className="mb-3 hidden justify-end laptop:flex"><Button onClick={() => setSpec(faqSpec(null))}>Add FAQ</Button></div>
+            <div className="mb-3 flex justify-end"><Button onClick={() => setSpec(faqSpec(null))}>Add FAQ</Button></div>
             <Table<Faq>
               caption="FAQs"
               rows={faqs.data}
@@ -154,7 +154,7 @@ function ArticleEditor({ id, topics, article, onBack }: { id: string | null; top
     <Gate perms={['content.write']}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Button variant="tertiary" leadingIcon="arrow-left" onClick={onBack}>All content</Button>
-        <span className="hidden gap-2 laptop:flex">
+        <span className="flex flex-wrap gap-2">
           <Button variant="secondary" loading={busy} onClick={() => void save()}>Save draft</Button>
           {article?.published_at ? <Button variant="secondary" onClick={() => void save(false)}>Unpublish</Button> : null}
           <Button loading={busy} onClick={() => void save(true)}>Publish</Button>

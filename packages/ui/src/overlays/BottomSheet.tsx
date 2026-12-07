@@ -71,7 +71,7 @@ export interface BottomSheetProps {
   bodyClassName?: string;
 }
 
-/** Mobile bottom sheet (Doc 02 §5.52): top radius 20, 36×4 handle, max 90vh, sticky footer + safe area. */
+/** Mobile bottom sheet (Doc 02 §5.52): top radius 20, 36×4 handle, max 90dvh, sticky footer + safe area. */
 export function BottomSheet({ open, onOpenChange, title, titleHidden, footer, fullHeight, children, bodyClassName }: BottomSheetProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -96,7 +96,8 @@ export function BottomSheet({ open, onOpenChange, title, titleHidden, footer, fu
           style={{ marginBottom: inset }}
           className={cn(
             'relative flex w-full flex-col rounded-t-[20px] bg-surface shadow-xl outline-none',
-            fullHeight ? 'h-[90vh]' : 'max-h-[90vh]',
+            // dvh: the visible screen, so the browser toolbar never covers the footer buttons.
+            fullHeight ? 'h-[90dvh]' : 'max-h-[90dvh]',
           )}
         >
           <div {...drag} className="touch-none">

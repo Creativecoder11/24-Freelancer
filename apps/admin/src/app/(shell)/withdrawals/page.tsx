@@ -60,7 +60,7 @@ function Withdrawals() {
     confirm: `Mark paid · ${payout(x.payout_amount, x.payout_currency)}`,
     fields: [
       x.method === 'usdt_trc20'
-        ? { name: 'provider_trx_id', type: 'text', label: 'Transaction hash', required: true, pattern: /^[0-9a-fA-F]{64}$/, patternMsg: 'Enter the 64-character transaction hash.' }
+        ? { name: 'provider_trx_id', type: 'text', label: 'Transaction hash', required: true, pattern: /^\S+$/, patternMsg: 'Enter the transaction hash, without spaces.' }
         : { name: 'provider_trx_id', type: 'text', label: 'TrxID', required: true, transform: (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, ''), pattern: /^[A-Z0-9]{8,12}$/, patternMsg: 'Enter the TrxID: 8 to 12 letters and digits.' },
       { name: 'paid_at', type: 'datetime-local', label: 'Paid at', helper: 'Leave empty for now.' },
     ],
@@ -166,7 +166,7 @@ function Withdrawals() {
       {checksum ? <Alert tone="success" className="mb-4" title="Batch file saved">SHA-256 {checksum} <Copy value={checksum} /></Alert> : null}
       {tab === 'batches' ? (
         <>
-          <Toolbar actions={write ? <span className="hidden laptop:inline-flex"><Button onClick={() => setSpec(exportBatch)}>Export batch</Button></span> : null} />
+          <Toolbar actions={write ? <span className="inline-flex"><Button onClick={() => setSpec(exportBatch)}>Export batch</Button></span> : null} />
           <Table<Batch>
             caption="Payout batches"
             rows={batches.data}
@@ -240,7 +240,7 @@ function Withdrawals() {
             </SidePanel>
           }
         >
-          <Toolbar actions={write && tab === 'ready' ? <span className="hidden laptop:inline-flex"><Button onClick={() => setSpec(exportBatch)}>Export batch</Button></span> : null}>
+          <Toolbar actions={write && tab === 'ready' ? <span className="inline-flex"><Button onClick={() => setSpec(exportBatch)}>Export batch</Button></span> : null}>
             <FilterSelect label="Method" value={u.get('method')} onChange={(v) => u.set({ method: v })} options={[{ value: '', label: 'Any method' }, ...Object.entries(LABELS.method).map(([value, label]) => ({ value, label }))]} />
             {tab === 'all' ? <FilterSelect label="Status" value={u.get('status')} onChange={(v) => u.set({ status: v })} options={[{ value: '', label: 'Any status' }, ...['requested', 'processing', 'paid', 'rejected', 'cancelled', 'failed'].map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))]} /> : null}
             {u.get('batch') ? <Button size="S" variant="secondary" trailingIcon="x" onClick={() => u.set({ batch: null })}>Batch filter</Button> : null}

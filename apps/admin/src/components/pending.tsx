@@ -26,7 +26,7 @@ export function PendingCard({ p, canApprove, onApprove, onDecline }: { p: Pendin
       {p.requested_by_me ? (
         <p className="mt-2 text-body-xs text-fg-tertiary">Waiting on another admin.</p>
       ) : canApprove ? (
-        <div className="mt-2 hidden gap-2 laptop:flex">
+        <div className="mt-2 flex flex-wrap gap-2">
           <Button size="S" variant="secondary" onClick={onDecline}>Decline</Button>
           <Button size="S" onClick={onApprove}>Approve</Button>
         </div>

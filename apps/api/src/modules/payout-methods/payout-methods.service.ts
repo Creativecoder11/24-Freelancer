@@ -134,7 +134,7 @@ export class PayoutMethodsService {
     const cfg = await this.config(dto.method_type);
     if (!cfg || !cfg.enabled) throw new ApiError('METHOD_UNAVAILABLE', undefined, { method_type: ["This method isn't available right now. Pick another one."] }, { method: dto.method_type });
     const account = normaliseAccount(dto.method_type, dto.account);
-    if (!accountValid(dto.method_type, account, cfg.accountRegex)) throw new ApiError('VALIDATION_FAILED', undefined, { account: [ACCOUNT_ERROR[dto.method_type]] });
+    if (!accountValid(dto.method_type, account)) throw new ApiError('VALIDATION_FAILED', undefined, { account: [ACCOUNT_ERROR[dto.method_type]] });
     const hash = blindIndex(`${dto.method_type}:${account}`, 'payout_account');
     const limit = await this.settings.number('payout_methods_max', 5);
     const cooldownH = await this.settings.number('payout_method_cooldown_hours', 24);

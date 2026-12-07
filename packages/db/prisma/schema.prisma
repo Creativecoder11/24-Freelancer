@@ -281,7 +281,7 @@ model Deposit {
   employerUserId              String                   @db.Uuid @map("employer_user_id")
   method                      DepositMethod
   provider                    String                   @db.VarChar(40)
-  providerPaymentId           String?                  @db.VarChar(120) @map("provider_payment_id")
+  providerPaymentId           String?                  @map("provider_payment_id")
   providerAsset               String?                  @db.VarChar(20) @map("provider_asset")
   amountUsd                   Decimal                  @db.Decimal(20, 6) @map("amount_usd")
   amountReceivedUsd           Decimal?                 @db.Decimal(20, 6) @map("amount_received_usd")
@@ -292,7 +292,7 @@ model Deposit {
   payCurrency                 String?                  @db.VarChar(10) @map("pay_currency")
   payAmount                   Decimal?                 @db.Decimal(30, 10) @map("pay_amount")
   network                     String?                  @db.VarChar(20)
-  txHash                      String?                  @db.VarChar(120) @map("tx_hash")
+  txHash                      String?                  @map("tx_hash")
   confirmations               Int?
   needsReview                 Boolean                  @default(false) @map("needs_review")
   status                      DepositStatus            @default(initiated)
@@ -1367,7 +1367,7 @@ model Withdrawal {
   rejectReasonCode               String?               @db.VarChar(30) @map("reject_reason_code")
   rejectReasonText               String?               @db.VarChar(300) @map("reject_reason_text")
   riskFlags                      String[]              @default([]) @map("risk_flags")
-  providerTrxId                  String?               @db.VarChar(120) @map("provider_trx_id")
+  providerTrxId                  String?               @map("provider_trx_id")
   processedByAdminId             String?               @db.Uuid @map("processed_by_admin_id")
   requestLedgerTxId              String                @db.Uuid @map("request_ledger_tx_id")
   settleLedgerTxId               String?               @db.Uuid @map("settle_ledger_tx_id")

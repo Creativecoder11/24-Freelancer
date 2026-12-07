@@ -20,8 +20,8 @@ const createBody = z.object({
   amount_usd: z.string({ required_error: 'Enter an amount.' }).trim(),
   return_to: z.string().max(300).optional(),
   // Were missing before, so the manual bKash fields never reached the service.
-  sender_number: z.string().max(80).optional(),
-  trx_id: z.string().max(80).optional(),
+  sender_number: z.string().max(500).optional(),
+  trx_id: z.string().max(500).optional(),
 }).refine((b) => b.method || b.channel, { message: 'Choose a payment method.', path: ['method'] });
 const listQuery = z.object({ status: z.string().max(20).optional(), page: queryPage, per_page: queryPerPage(10) });
 const mockBody = z.object({ outcome: z.enum(['paid', 'failed', 'cancelled']) });

@@ -1,5 +1,6 @@
 import NextLink from 'next/link';
 import { Logo } from '../primitives/Logo';
+import { SocialLinks, type SocialLinkItem } from './SocialLinks';
 
 const COLUMNS: { title: string; links: { label: string; href: string; external?: boolean }[] }[] = [
   {
@@ -29,26 +30,21 @@ const COLUMNS: { title: string; links: { label: string; href: string; external?:
       { label: 'Cancellation policy', href: '/legal/cancellation' },
     ],
   },
-  {
-    title: 'Community',
-    links: [
-      { label: 'Facebook page', href: 'https://facebook.com/24freelancing', external: true },
-      { label: 'Facebook group', href: 'https://facebook.com/groups/24freelancing', external: true },
-      { label: 'YouTube', href: 'https://youtube.com/@24freelancing', external: true },
-    ],
-  },
 ];
 
 export interface FooterProps {
   /** Support mailbox, listed last under Support as a mailto link. */
   supportEmail?: string;
+  /** Official accounts: a "Community" column and an icon row under the logo. */
+  social?: readonly SocialLinkItem[];
 }
 
 /** Footer (Figma 12:197): inverse navy, 4 link columns, legal bar. */
-export function Footer({ supportEmail }: FooterProps = {}) {
-  const columns = supportEmail
+export function Footer({ supportEmail, social = [] }: FooterProps = {}) {
+  const base = supportEmail
     ? COLUMNS.map((col) => (col.title === 'Support' ? { ...col, links: [...col.links, { label: supportEmail, href: `mailto:${supportEmail}` }] } : col))
     : COLUMNS;
+  const columns = social.length ? [...base, { title: 'Community', links: social.map((s) => ({ label: s.label, href: s.url, external: true })) }] : base;
   return (
     <footer className="bg-inverse text-fg-inverse">
       <div className="mx-auto max-w-container px-5 pb-8 pt-16 tablet:px-8 desktop:px-0">
@@ -58,6 +54,7 @@ export function Footer({ supportEmail }: FooterProps = {}) {
             <p className="mt-4 text-body-sm text-fg-inverse-secondary">
               A microtask marketplace. Earn from small online tasks, or get work done by many people at once.
             </p>
+            <SocialLinks links={social} tone="inverse" className="mt-6" />
           </div>
           <div className="grid grid-cols-2 gap-8 tablet:col-span-1 desktop:contents">
             {columns.map((col) => (

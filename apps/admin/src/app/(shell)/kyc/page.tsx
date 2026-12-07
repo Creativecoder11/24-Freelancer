@@ -40,7 +40,7 @@ function Viewer({ d, onExpired }: { d: Detail; onExpired: () => void }) {
           <IconButton icon="rotate" aria-label="Rotate" size="S" variant="secondary" onClick={() => setRot((r) => (r + 90) % 360)} />
         </span>
       </div>
-      <div id="kyc-img" className="relative grid h-[min(62vh,640px)] place-items-center overflow-auto rounded-[12px] bg-inverse">
+      <div id="kyc-img" className="relative grid h-[min(45dvh,640px)] tablet:h-[min(62dvh,640px)] place-items-center overflow-auto rounded-[12px] bg-inverse">
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={url} alt={`${side} image`} onError={onExpired} style={{ transform: `scale(${zoom}) rotate(${rot}deg)` }} className="max-h-full max-w-full object-contain transition-transform" />
@@ -79,7 +79,7 @@ function KycDialog({ d, open, onClose, onExpired, decide, onApprove, onReject, o
     >
       {!d ? (
         <div className="grid gap-5 laptop:grid-cols-[minmax(0,1fr)_280px]">
-          <div className="h-[min(62vh,640px)] animate-pulse rounded-[12px] bg-muted" />
+          <div className="h-[min(45dvh,640px)] tablet:h-[min(62dvh,640px)] animate-pulse rounded-[12px] bg-muted" />
           <div className="h-64 animate-pulse rounded-[12px] bg-muted" />
         </div>
       ) : (

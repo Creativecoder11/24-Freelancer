@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AppShell, type TopbarProps } from '@24f/ui';
-import { formatMoney } from '@24f/shared';
+import { SOCIAL_LINKS, formatMoney } from '@24f/shared';
 import { api } from '@/lib/api/client';
 import { RequireSession, meKey, useLogout } from '@/lib/auth/session';
 
@@ -61,6 +61,7 @@ export function EmployerShell({ children }: { children: React.ReactNode }) {
         <ModeSync needed={me.active_mode !== 'employer'} onSync={() => sync.mutate()}>
           <HeaderCtx.Provider value={setter}>
             <AppShell
+              social={SOCIAL_LINKS}
               mode="employer"
               user={{
                 name: me.employer?.business_name ?? me.full_name,

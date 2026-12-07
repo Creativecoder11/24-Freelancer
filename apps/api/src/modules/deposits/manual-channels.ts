@@ -56,8 +56,12 @@ const BD_MOBILE = /^01[3-9]\d{8}$/;
 const BD_MOBILE_ROCKET = /^01[3-9]\d{8,9}$/;
 const TRON_ADDRESS = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
-/** EVM tx hash after upper-casing and dropping its 0x. */
-const EVM_TX = /^[A-F0-9]{64}$/;
+/**
+ * Crypto sender details and transaction IDs: no length or format rule (client request, Dec 2026),
+ * only "not empty, no spaces". 500 is a technical guard against junk input, far above any real
+ * TxID, Order ID or wallet address. An admin still checks every deposit before it is credited.
+ */
+const CRYPTO_FREE = /^\S{1,500}$/;
 
 export const CHANNELS: Record<ManualChannel, ManualChannelDef> = {
   bkash: {
@@ -143,12 +147,12 @@ export const CHANNELS: Record<ManualChannel, ManualChannelDef> = {
     accountLabel: 'Binance Pay ID',
     senderLabel: 'Your Binance Pay ID',
     senderPlaceholder: 'e.g. 123456789',
-    senderPattern: /^\d{6,12}$/,
-    senderError: 'Enter your Binance Pay ID (6 to 12 digits).',
+    senderPattern: CRYPTO_FREE,
+    senderError: 'Enter your Binance Pay ID, without spaces.',
     refLabel: 'Binance Pay Order ID',
     refPlaceholder: 'e.g. 285930194857261056',
-    refPattern: /^[A-Z0-9]{8,40}$/,
-    refError: 'Enter the Order ID from your Binance Pay history.',
+    refPattern: CRYPTO_FREE,
+    refError: 'Enter the Order ID from your Binance Pay history, without spaces.',
     instructions: 'Send the exact amount in USDT to our Binance Pay ID, then enter your Pay ID and the Order ID from Binance Pay history below.',
   },
   usdt_trc20: {
@@ -165,12 +169,12 @@ export const CHANNELS: Record<ManualChannel, ManualChannelDef> = {
     accountLabel: 'USDT (TRC20) address',
     senderLabel: 'Your sending wallet address',
     senderPlaceholder: 'T…',
-    senderPattern: TRON_ADDRESS,
-    senderError: 'Enter the TRC20 address you sent from (starts with T, 34 characters).',
+    senderPattern: CRYPTO_FREE,
+    senderError: 'Enter the wallet address you sent from, without spaces.',
     refLabel: 'Transaction hash (TxID)',
-    refPlaceholder: '64 characters',
-    refPattern: /^[A-F0-9]{64}$/,
-    refError: 'Enter the 64-character transaction hash (TxID).',
+    refPlaceholder: 'Paste the TxID',
+    refPattern: CRYPTO_FREE,
+    refError: 'Enter the transaction hash (TxID), without spaces.',
     instructions: 'Send the exact amount in USDT on the TRON (TRC20) network only. Other networks are lost. Then enter your address and the TxID below.',
   },
   usdt_bep20: {
@@ -187,13 +191,13 @@ export const CHANNELS: Record<ManualChannel, ManualChannelDef> = {
     subtitle: 'BNB Smart Chain',
     senderLabel: 'Your sending wallet address',
     senderPlaceholder: '0x…',
-    senderPattern: EVM_ADDRESS,
-    senderError: 'Enter the BEP20 address you sent from (starts with 0x, 42 characters).',
+    senderPattern: CRYPTO_FREE,
+    senderError: 'Enter the wallet address you sent from, without spaces.',
     refLabel: 'Transaction hash (TxID)',
-    refPlaceholder: '0x… (66 characters)',
-    refPattern: EVM_TX,
+    refPlaceholder: 'Paste the TxID (0x…)',
+    refPattern: CRYPTO_FREE,
     refStrip0x: true,
-    refError: 'Enter the transaction hash (0x followed by 64 characters).',
+    refError: 'Enter the transaction hash (TxID), without spaces.',
     instructions: 'Send the exact amount in USDT on BNB Smart Chain (BEP20) only. Other networks are lost. Then enter your address and the TxID below.',
   },
   usdt_erc20: {
@@ -210,13 +214,13 @@ export const CHANNELS: Record<ManualChannel, ManualChannelDef> = {
     subtitle: 'Ethereum network',
     senderLabel: 'Your sending wallet address',
     senderPlaceholder: '0x…',
-    senderPattern: EVM_ADDRESS,
-    senderError: 'Enter the ERC20 address you sent from (starts with 0x, 42 characters).',
+    senderPattern: CRYPTO_FREE,
+    senderError: 'Enter the wallet address you sent from, without spaces.',
     refLabel: 'Transaction hash (TxID)',
-    refPlaceholder: '0x… (66 characters)',
-    refPattern: EVM_TX,
+    refPlaceholder: 'Paste the TxID (0x…)',
+    refPattern: CRYPTO_FREE,
     refStrip0x: true,
-    refError: 'Enter the transaction hash (0x followed by 64 characters).',
+    refError: 'Enter the transaction hash (TxID), without spaces.',
     instructions: 'Send the exact amount in USDT on the Ethereum (ERC20) network only. Other networks are lost. Network fees are yours. Then enter your address and the TxID below.',
   },
 };

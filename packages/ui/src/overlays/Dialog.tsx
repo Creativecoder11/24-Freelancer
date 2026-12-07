@@ -97,12 +97,12 @@ export function Dialog({
           className={cn(
             'relative flex flex-col bg-surface shadow-xl outline-none',
             asSheet
-              ? 'max-h-[90vh] w-full rounded-t-[20px] pb-[env(safe-area-inset-bottom)]'
-              : cn('max-h-[calc(100vh-48px)] w-full rounded-[20px]', width === 960 ? 'max-w-[960px]' : width === 560 ? 'max-w-[560px]' : 'max-w-[480px]'),
+              ? 'max-h-[90dvh] w-full rounded-t-[20px] pb-[env(safe-area-inset-bottom)]'
+              : cn('max-h-[calc(100dvh-32px)] w-full rounded-[20px]', width === 960 ? 'max-w-[960px]' : width === 560 ? 'max-w-[560px]' : 'max-w-[480px]'),
           )}
         >
           {asSheet ? <SheetHandle {...drag} /> : null}
-          <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', asSheet ? 'px-5 pb-5 pt-3' : 'p-6')}>
+          <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain', asSheet ? 'px-5 pt-3' : 'px-6 pt-6')}>
             <h2 id={titleId} className={cn('pr-10 font-display', asSheet ? 'text-h5 font-sans' : 'text-h4', 'text-fg')}>
               {title}
             </h2>
@@ -128,8 +128,10 @@ export function Dialog({
             <div
               data-dialog-footer
               className={cn(
-                'mt-6 flex gap-3',
-                asSheet ? 'flex-col-reverse [&>*]:w-full' : 'flex-wrap justify-end max-tablet:[&>*]:flex-1',
+                'sticky bottom-0 z-[1] mt-2 flex gap-3 bg-surface pt-4',
+                asSheet
+                  ? '-mx-5 flex-col-reverse border-t border-line-subtle px-5 pb-5 [&>*]:w-full'
+                  : '-mx-6 flex-wrap justify-end px-6 pb-6 max-tablet:border-t max-tablet:border-line-subtle max-tablet:[&>*]:flex-1',
               )}
             >
               {footer}

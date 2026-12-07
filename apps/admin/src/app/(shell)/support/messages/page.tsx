@@ -75,7 +75,7 @@ function Support() {
                     {d.replies.map((r, i) => <div key={i} className="rounded-[12px] border border-line-subtle p-3 text-body-sm"><p className="whitespace-pre-wrap">{r.body}</p><p className="mt-1 text-body-xs text-fg-tertiary">{r.admin} · {dt(r.sent_at)}</p></div>)}
                   </div>
                 ) : null}
-                <div className="hidden space-y-3 laptop:block">
+                <div className="space-y-3">
                   <Textarea label="Your reply" value={body} onChange={(e) => setBody(e.target.value)} softMax={5000} />
                   {looksPrivate(body) ? <Alert tone="warning">This looks like private data. Check before sending.</Alert> : null}
                   <Checkbox label="Mark as answered after sending" checked={close} onChange={(e) => setClose(e.target.checked)} />

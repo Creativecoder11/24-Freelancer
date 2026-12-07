@@ -1,16 +1,14 @@
 import NextLink from 'next/link';
 import { Icon } from '@24f/ui';
-import { SUPPORT_EMAIL, type PublicConfig } from '@24f/shared';
+import { SOCIAL_LINKS, SUPPORT_EMAIL, type PublicConfig } from '@24f/shared';
 import { ChannelList, type Channel } from '../Channels';
 
-/** "Still need help?" (Figma 23:1538). Facebook group only shows when config supplies a URL (D-17). */
-export function StillNeedHelp({ config, id }: { config: PublicConfig | null; id?: string }) {
+/** "Still need help?" (Figma 23:1538), with the official community accounts. */
+export function StillNeedHelp({ id }: { config?: PublicConfig | null; id?: string }) {
   const channels: Channel[] = [
     { title: 'Live support', description: 'Chat with the 24 Freelancing team', action: 'Open chat', href: 'chat' },
     { title: 'Email support', description: SUPPORT_EMAIL, action: 'Email us', href: `mailto:${SUPPORT_EMAIL}` },
-    ...(config?.social.facebook_group
-      ? [{ title: 'Facebook group', description: 'Ask the community', action: 'Join group', href: config.social.facebook_group }]
-      : []),
+    ...SOCIAL_LINKS.map((s) => ({ title: s.label, description: s.description, action: s.action, href: s.url })),
     { title: 'Contact form', description: 'For account and payment issues', action: 'Message us', href: '/about#contact' },
   ];
   return (

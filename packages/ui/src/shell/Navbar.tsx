@@ -7,6 +7,7 @@ import { Logo } from '../primitives/Logo';
 import { Button } from '../primitives/Button';
 import { IconButton } from '../primitives/IconButton';
 import { BottomSheet } from '../overlays/BottomSheet';
+import { SocialLinks, type SocialLinkItem } from './SocialLinks';
 
 export interface NavItem {
   label: string;
@@ -26,10 +27,12 @@ export interface NavbarProps {
   items?: NavItem[];
   /** Signed-in visitors see "Open dashboard" instead of the auth buttons. */
   signedInHref?: string;
+  /** Official accounts, shown at the bottom of the mobile menu. */
+  social?: readonly SocialLinkItem[];
 }
 
 /** Sticky 76 px bar; Shadow/SM once the page scrolls; 64 px with menu sheet on mobile. */
-export function Navbar({ items = PUBLIC_NAV, signedInHref }: NavbarProps) {
+export function Navbar({ items = PUBLIC_NAV, signedInHref, social }: NavbarProps) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -116,6 +119,12 @@ export function Navbar({ items = PUBLIC_NAV, signedInHref }: NavbarProps) {
               <Button href="/signup" size="L" fullWidth>
                 Create account
               </Button>
+            </div>
+          ) : null}
+          {social?.length ? (
+            <div className="mt-6 flex items-center justify-between gap-3 border-t border-line-subtle pt-4">
+              <span className="text-label-md text-fg-secondary">Follow us</span>
+              <SocialLinks links={social} />
             </div>
           ) : null}
         </nav>

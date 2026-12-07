@@ -300,7 +300,7 @@ function Adjustments({ onSpec }: { onSpec: (s: ActionSpec) => void }) {
                   a.approver_must_be_super_admin && !isSuper ? (
                     <span className="text-body-xs text-fg-tertiary">Only a super admin can approve this.</span>
                   ) : (
-                    <span className="hidden justify-end gap-2 laptop:flex">
+                    <span className="flex flex-wrap justify-end gap-2">
                       <Button size="S" variant="secondary" onClick={() => onSpec(decline(a))}>Decline</Button>
                       <Button size="S" onClick={() => onSpec(approve(a))}>Approve</Button>
                     </span>
@@ -378,7 +378,7 @@ function Reconciliation({ onSpec }: { onSpec: (s: ActionSpec) => void }) {
         title="Items to review"
         actions={
           can('recon.write') ? (
-            <span className="hidden gap-2 laptop:flex">
+            <span className="flex flex-wrap gap-2">
               <Button size="S" variant="secondary" leadingIcon="upload" onClick={() => onSpec(importSpec('settlements'))}>Import settlement file</Button>
               <Button size="S" variant="secondary" leadingIcon="upload" onClick={() => onSpec(importSpec('statements'))}>Import statement</Button>
             </span>
@@ -448,7 +448,7 @@ function Ledger() {
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <Tabs label="Ledger views" value={tab} panelId="led" onChange={(v) => u.set({ tab: v === 'transactions' ? null : v, ref: null, page: null })} tabs={tabs} />
         {can('ledger.adjust') ? (
-          <span className="hidden laptop:inline-flex">
+          <span className="inline-flex">
             <Button leadingIcon="plus" onClick={() => setSpec(adjustSpec({}, pending.reload))}>New adjustment</Button>
           </span>
         ) : null}

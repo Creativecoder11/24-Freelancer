@@ -72,7 +72,8 @@ export function payoutAccountValid(method: string, account: string): boolean {
     case 'rocket':
       return /^01[3-9][0-9]{8,9}$/.test(a.replace(/[\s-]/g, ''));
     case 'usdt_trc20':
-      return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a);
+      // Any wallet address: no length or format rule (Dec 2026), only no spaces.
+      return /^\S{1,500}$/.test(a);
     default:
       return false;
   }

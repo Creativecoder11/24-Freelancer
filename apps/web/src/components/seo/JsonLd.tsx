@@ -1,4 +1,4 @@
-import { SUPPORT_EMAIL } from '@24f/shared';
+import { SOCIAL_LINKS, SUPPORT_EMAIL } from '@24f/shared';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, abs } from '@/lib/site';
 
 /**
@@ -28,7 +28,7 @@ export function SiteJsonLd() {
           areaServed: 'Worldwide',
           email: SUPPORT_EMAIL,
           contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: SUPPORT_EMAIL, url: abs('/help'), availableLanguage: ['English'] },
-          sameAs: ['https://facebook.com/24freelancing', 'https://facebook.com/groups/24freelancing', 'https://youtube.com/@24freelancing'],
+          sameAs: SOCIAL_LINKS.map((s) => s.url),
         },
         {
           '@context': 'https://schema.org',

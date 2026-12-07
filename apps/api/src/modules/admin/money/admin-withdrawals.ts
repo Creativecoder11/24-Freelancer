@@ -195,8 +195,9 @@ export class AdminWithdrawalsService {
   private validTrx(method: string, v: unknown) {
     const s = typeof v === 'string' ? v.trim() : '';
     if (method === 'usdt_trc20') {
-      if (!/^[0-9a-f]{64}$/i.test(s)) throw new ApiError('VALIDATION_FAILED', undefined, { provider_trx_id: ['Enter the 64-character transaction hash.'] });
-      return s.toLowerCase();
+      // Any transaction hash: no length or format rule (Dec 2026), only no spaces.
+      if (!/^\S{1,500}$/.test(s)) throw new ApiError('VALIDATION_FAILED', undefined, { provider_trx_id: ['Enter the transaction hash, without spaces.'] });
+      return s;
     }
     const up = s.toUpperCase();
     if (!/^[A-Z0-9]{8,12}$/.test(up)) throw new ApiError('VALIDATION_FAILED', undefined, { provider_trx_id: ['Enter the TrxID: 8 to 12 letters and digits.'] });

@@ -248,9 +248,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
               ))}
             </div>
           ) : null}
-          <div className="mb-4 laptop:hidden">
-            <Alert tone="info">To take action, use a screen at least 1024 px wide.</Alert>
-          </div>
           <div ref={content}>{children}</div>
         </main>
       </div>
@@ -258,9 +255,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Hides write controls below 1024 px (Doc 09 §23). */
+/**
+ * Wrapper kept for the write controls it marks. Doc 09 §23 hid them below 1024 px; since Dec 2026
+ * admins can act from a phone too, so it renders its children at every size.
+ */
 export function WriteOnly({ children }: { children: React.ReactNode }) {
-  return <span className="hidden laptop:contents">{children}</span>;
+  return <>{children}</>;
 }
 
 export { Menu };

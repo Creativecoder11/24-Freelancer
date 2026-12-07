@@ -11,6 +11,7 @@ import { ModeSwitch } from '../forms/SegmentedControl';
 import { Drawer } from '../overlays/Drawer';
 import { ActionMenu } from '../overlays/ActionMenu';
 import { gsap, useGSAP, MOTION_OK } from '../motion/gsap';
+import { SocialLinks, type SocialLinkItem } from './SocialLinks';
 
 export type AppMode = 'worker' | 'employer';
 
@@ -60,7 +61,7 @@ function isActive(pathname: string, item: AppNavItem, all: AppNavItem[]) {
 }
 
 /** Dashboard sidebar (Figma 12:439): logo, role switch, section, nav, help card, user block. */
-export function Sidebar({ mode, items, user, onLogout, className, onNavigate }: { mode: AppMode; items: AppNavItem[]; user: AppUser; onLogout: () => void; className?: string; onNavigate?: () => void }) {
+export function Sidebar({ mode, items, user, onLogout, className, onNavigate, social }: { mode: AppMode; items: AppNavItem[]; user: AppUser; onLogout: () => void; className?: string; onNavigate?: () => void; social?: readonly SocialLinkItem[] }) {
   const pathname = usePathname() ?? '';
   return (
     <div className={cn('flex min-h-full flex-col bg-surface px-4 pb-4 pt-6', className)}>
@@ -106,6 +107,12 @@ export function Sidebar({ mode, items, user, onLogout, className, onNavigate }: 
           <NextLink href="/help#live-support" className="mt-2 inline-block text-label-sm font-semibold text-fg-brand hover:underline">
             Open live support
           </NextLink>
+          {social?.length ? (
+            <>
+              <p className="mt-4 border-t border-line-subtle pt-3 text-body-xs text-fg-tertiary">Follow us</p>
+              <SocialLinks links={social} size="S" className="mt-2" />
+            </>
+          ) : null}
         </div>
         <div className="flex items-center gap-2 border-t border-line-subtle pt-4">
           {/* Name + avatar open the profile page (profile, payouts, security, notifications). */}
@@ -270,13 +277,15 @@ export interface AppShellProps {
   children: React.ReactNode;
   /** Hide the mobile tab bar (detail/flow screens with a sticky action bar). */
   hideTabBar?: boolean;
+  /** Official accounts, shown in the sidebar help card. */
+  social?: readonly SocialLinkItem[];
 }
 
 /**
  * Signed-in layout: 256 px sidebar ≥ 1280; tablet hamburger + 288 px drawer; mobile tab bar.
  * Content fades up on route change (subtle GSAP).
  */
-export function AppShell({ mode, user, badges, onLogout, header, children, hideTabBar }: AppShellProps) {
+export function AppShell({ mode, user, badges, onLogout, header, children, hideTabBar, social }: AppShellProps) {
   const [drawer, setDrawer] = useState(false);
   const items = appNav(mode, badges);
   const content = useRef<HTMLDivElement>(null);
@@ -296,10 +305,10 @@ export function AppShell({ mode, user, badges, onLogout, header, children, hideT
   return (
     <div className="min-h-dvh bg-surface desktop:pl-[var(--fl-sidebar)]">
       <aside className="fixed inset-y-0 left-0 z-[var(--fl-z-sidebar)] hidden w-[var(--fl-sidebar)] overflow-y-auto overscroll-contain border-r border-line-subtle bg-surface desktop:block">
-        <Sidebar mode={mode} items={items} user={user} onLogout={onLogout} />
+        <Sidebar mode={mode} items={items} user={user} onLogout={onLogout} social={social} />
       </aside>
       <Drawer open={drawer} onOpenChange={setDrawer} title="Navigation" side="left" width={360} sheetOnMobile={false}>
-        <Sidebar mode={mode} items={items} user={user} onLogout={onLogout} onNavigate={() => setDrawer(false)} className="-mx-5 -mt-5 px-4 pt-2" />
+        <Sidebar mode={mode} items={items} user={user} onLogout={onLogout} onNavigate={() => setDrawer(false)} social={social} className="-mx-5 -mt-5 px-4 pt-2" />
       </Drawer>
       <Topbar {...header} mode={mode} user={user} onLogout={onLogout} onOpenMenu={() => setDrawer(true)} />
       <main id="main" className={cn('w-full min-w-0 px-5 py-6 tablet:px-8 tablet:py-8 desktop:px-10', !hideTabBar && 'pb-28 tablet:pb-8')}>

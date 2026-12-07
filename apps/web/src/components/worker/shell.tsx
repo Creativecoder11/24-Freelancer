@@ -12,7 +12,7 @@ import NextLink from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Me } from '@24f/shared';
-import { formatMoney } from '@24f/shared';
+import { SOCIAL_LINKS, formatMoney } from '@24f/shared';
 import { AppShell, toast } from '@24f/ui';
 import { api } from '@/lib/api/client';
 import { RequireSession, meKey, useLogout } from '@/lib/auth/session';
@@ -81,6 +81,7 @@ function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   return (
     <HeaderCtx.Provider value={ctx}>
       <AppShell
+        social={SOCIAL_LINKS}
         mode="worker"
         user={{ name: me.full_name, initials: me.initials, publicId: me.public_id, avatarUrl: me.avatar_url }}
         badges={{ tasks: tasksN || undefined, notifications: unreadN || undefined }}

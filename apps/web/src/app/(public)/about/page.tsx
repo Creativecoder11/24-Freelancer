@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { SUPPORT_EMAIL, type PublicConfig } from '@24f/shared';
+import { SOCIAL_LINKS, SUPPORT_EMAIL, type PublicConfig } from '@24f/shared';
 import { apiTry } from '@/lib/api/server';
 import { MarketingMotion } from '@/components/marketing/MarketingMotion';
 import { Promises } from '@/components/marketing/home/Sections';
@@ -22,18 +22,13 @@ const VALUES = [
   ['In budget and on time', 'Employers set the budget; workers see the reward before they start.'],
 ];
 
-const shortUrl = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
-
 /** SCR-PUB-08 About & contact (Figma 24:1573). */
 export default async function AboutPage() {
   const config = (await apiTry<PublicConfig>('/public/config', 300))?.data ?? null;
-  const social = config?.social;
   const channels: Channel[] = [
     { title: 'Live support', description: 'Fastest for task and payment questions', action: 'Open chat', href: 'chat' },
     { title: 'Email support', description: SUPPORT_EMAIL, action: 'Email us', href: `mailto:${SUPPORT_EMAIL}` },
-    ...(social?.facebook_page ? [{ title: 'Facebook page', description: shortUrl(social.facebook_page), action: 'Visit', href: social.facebook_page }] : []),
-    ...(social?.facebook_group ? [{ title: 'Facebook group', description: 'Community questions and updates', action: 'Join', href: social.facebook_group }] : []),
-    ...(social?.youtube ? [{ title: 'YouTube', description: 'Guides and walkthroughs', action: 'Watch', href: social.youtube }] : []),
+    ...SOCIAL_LINKS.map((s) => ({ title: s.label, description: s.description, action: s.action, href: s.url })),
   ];
   const address = config?.company.registered_address;
 

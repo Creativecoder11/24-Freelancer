@@ -11,7 +11,7 @@ import { PayoutMethodsService } from './payout-methods.service';
 const pw = z.string({ required_error: "That password isn't right." }).min(1, "That password isn't right.");
 const addSchema = z.object({
   method_type: z.enum(PAYOUT_METHOD_TYPE.values as unknown as [string, ...string[]], { errorMap: () => ({ message: 'Choose where to send your money.' }) }),
-  account: z.string({ required_error: 'Enter the account number.' }).trim().min(1, 'Enter the account number.').max(64),
+  account: z.string({ required_error: 'Enter the account number.' }).trim().min(1, 'Enter the account number.').max(500),
   is_default: z.boolean().optional(),
   password: pw,
 });

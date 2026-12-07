@@ -13,7 +13,7 @@ const ACCOUNT_ERROR: Record<PayoutMethodType, string> = {
   bkash: 'Enter an 11-digit bKash personal number, like 01712345569.',
   nagad: 'Enter an 11-digit Nagad personal number, like 01512345105.',
   rocket: 'Enter your 11-digit Rocket number (or 12-digit Rocket account).',
-  usdt_trc20: 'Enter a TRC20 address. It starts with T and has 34 characters.',
+  usdt_trc20: 'Enter your USDT wallet address, without spaces.',
 };
 
 export const ACCOUNT_HELPER: Record<'mobile' | 'usdt', string> = {

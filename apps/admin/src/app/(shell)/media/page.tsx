@@ -207,7 +207,7 @@ function Preview({ f, onClose, onDelete }: { f: MediaFile; onClose: () => void; 
         </>
       }
     >
-      <div className="relative grid h-[min(64vh,640px)] place-items-center overflow-auto rounded-[12px] bg-inverse">
+      <div className="relative grid h-[min(45dvh,640px)] tablet:h-[min(64dvh,640px)] place-items-center overflow-auto rounded-[12px] bg-inverse">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={f.url} alt={f.filename} className="max-h-full max-w-full object-contain" />

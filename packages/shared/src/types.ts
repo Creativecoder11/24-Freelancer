@@ -276,7 +276,7 @@ export interface PublicConfig {
   banner_text: string | null;
   countries: { code: string; name: string }[];
   industries: string[];
-  social: { facebook_page: string | null; facebook_group: string | null; youtube: string | null };
+  social: { telegram: string | null; facebook_page: string | null; instagram: string | null; facebook_group: string | null; youtube: string | null };
   company: { legal_name: string | null; registered_address: string | null };
   support: { hours_text: string | null; live_chat_provider: string | null };
   job_options: {

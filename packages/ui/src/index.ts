@@ -60,6 +60,7 @@ export * from './cards/TaskRow';
 export * from './shell/AppShell';
 export * from './shell/Breadcrumbs';
 export * from './shell/Footer';
+export * from './shell/SocialLinks';
 export * from './shell/Navbar';
 export * from './shell/StickyActionBar';
 export * from './shell/WizardStepper';

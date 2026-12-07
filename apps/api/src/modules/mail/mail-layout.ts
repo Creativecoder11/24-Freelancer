@@ -5,6 +5,7 @@
  * Email clients ignore most CSS, so this is tables and inline styles only, 600px wide and
  * fluid below that. Every dynamic value goes through `esc()`; nothing here trusts its input.
  */
+import { SOCIAL_LINKS } from '@24f/shared';
 
 export type Tone =
   'success' | 'warning' | 'danger' | 'info' | 'brand' | 'neutral';
@@ -169,6 +170,7 @@ export function renderHtml(c: EmailContent, ctx: LayoutContext): string {
         <tr><td class="px" style="padding:28px 40px;">
           <p style="margin:0 0 4px 0;font:600 15px/22px ${SANS};color:${C.inverseText};">Questions? We&rsquo;re here to help.</p>
           <p style="margin:0 0 16px 0;font:400 14px/22px ${SANS};color:${C.inverseText2};">Email our support team at <a href="mailto:${support}" style="color:${C.inverseLink};font-weight:600;text-decoration:underline;">${support}</a> or visit the ${link('/help', 'Help center')}.</p>
+          <p style="margin:0 0 16px 0;font:400 14px/22px ${SANS};color:${C.inverseText2};">Follow us:&nbsp; ${SOCIAL_LINKS.map((s) => `<a href="${esc(s.url)}" target="_blank" style="color:${C.inverseLink};font-weight:600;text-decoration:none;">${esc(s.label)}</a>`).join(' &nbsp;&middot;&nbsp; ')}</p>
           <p style="margin:0;padding-top:16px;border-top:1px solid ${C.inverseBorder};font:400 12px/18px ${SANS};color:${C.inverseText2};">
             ${link('/help', 'Help center')} &nbsp;&middot;&nbsp; ${link('/legal/terms', 'Terms')} &nbsp;&middot;&nbsp; ${link('/legal/privacy', 'Privacy')}<br>
             ${ctx.reason ? `${esc(ctx.reason)}<br>` : ''}&copy; ${new Date().getFullYear()} 24 Freelancing. All rights reserved.
@@ -200,6 +202,7 @@ export function renderText(c: EmailContent, ctx: LayoutContext): string {
   out.push(
     '—',
     `Questions? Email ${ctx.supportEmail} or visit ${ctx.webUrl.replace(/\/$/, '')}/help`,
+    `Follow us: ${SOCIAL_LINKS.map((s) => `${s.label} ${s.url}`).join(' | ')}`,
   );
   if (ctx.reason) out.push(ctx.reason);
   out.push(`© ${new Date().getFullYear()} 24 Freelancing`);

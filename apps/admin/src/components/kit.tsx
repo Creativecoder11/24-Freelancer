@@ -215,19 +215,19 @@ export function KV({ items, cols = 2 }: { items: [string, React.ReactNode][]; co
   );
 }
 
-/** Detail side panel: beside the table at ≥ 1280, right drawer from 1024 to 1279 (Doc 09 §3.1). */
+/** Detail side panel: beside the table at ≥ 1280, a right drawer below that (bottom sheet on phones). Actions show at every size. */
 export function SidePanel({ open, onClose, title, meta, children, footer, wide = true }: { open: boolean; onClose: () => void; title: string; meta?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
   const desk = useMediaQuery('(min-width: 1280px)');
   if (!open) return null;
   if (!desk) {
     return (
-      <Drawer open={open} onOpenChange={(o) => !o && onClose()} title={title} meta={meta} width={440} footer={footer ? <div className="hidden w-full flex-wrap justify-end gap-2 laptop:flex">{footer}</div> : undefined}>
+      <Drawer open={open} onOpenChange={(o) => !o && onClose()} title={title} meta={meta} width={440} footer={footer ? <div className="flex w-full flex-wrap justify-end gap-2">{footer}</div> : undefined}>
         {children}
       </Drawer>
     );
   }
   return (
-    <aside className={cn('sticky top-[96px] flex max-h-[calc(100vh-120px)] shrink-0 flex-col rounded-card border border-line bg-surface shadow-sm', wide ? 'w-[480px]' : 'w-[360px]')} aria-label={title}>
+    <aside className={cn('sticky top-[96px] flex max-h-[calc(100dvh-120px)] shrink-0 flex-col rounded-card border border-line bg-surface shadow-sm', wide ? 'w-[480px]' : 'w-[360px]')} aria-label={title}>
       <header className="flex items-start justify-between gap-3 border-b border-line-subtle px-5 py-4">
         <div className="min-w-0">
           <h2 className="truncate font-display text-h5 text-fg">{title}</h2>
@@ -254,7 +254,7 @@ export function RowMenu({ items, label = 'Row actions' }: { items: (ActionMenuIt
   const list = items.filter(Boolean) as ActionMenuItem[];
   if (!list.length) return null;
   return (
-    <span onClick={(e) => e.stopPropagation()} className="hidden laptop:inline-flex">
+    <span onClick={(e) => e.stopPropagation()} className="inline-flex">
       <ActionMenu label={label} trigger={<IconButton icon="more" aria-label={label} variant="ghost" size="S" tooltip={false} />} items={list} />
     </span>
   );

@@ -17,6 +17,7 @@ export * from './schemas/kyc-uploads';
 export * from './schemas/public';
 export * from './schemas/worker';
 export * from './worker-types';
+export * from './social';
 
 /** Public support mailbox: website contact links, email footers and support Reply-To. */
 export const SUPPORT_EMAIL = 'support@24freelancing.com';

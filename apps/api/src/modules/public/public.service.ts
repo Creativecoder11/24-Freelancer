@@ -11,6 +11,7 @@ import {
   type PublicCategory,
   type PublicJobsQuery,
   type PublicSearchQuery,
+  socialUrl,
 } from '@24f/shared';
 import { PrismaService } from '../../common/prisma.service';
 import { SettingsService } from '../settings/settings.service';
@@ -201,7 +202,7 @@ export class PublicService {
       banner_text: await g<string | null>('banner_text', null),
       countries: [{ code: 'BD', name: 'Bangladesh' }, { code: 'IN', name: 'India' }, { code: 'PK', name: 'Pakistan' }, { code: 'NP', name: 'Nepal' }, { code: 'LK', name: 'Sri Lanka' }],
       industries: ['Retail & e-commerce', 'Technology', 'Marketing & media', 'Education', 'Finance', 'Health', 'Food & hospitality', 'Research', 'Non-profit', 'Other'],
-      social: { facebook_page: 'https://facebook.com/24freelancing', facebook_group: null, youtube: null },
+      social: { telegram: socialUrl('telegram'), facebook_page: socialUrl('facebook'), instagram: socialUrl('instagram'), facebook_group: null, youtube: null },
       company: { legal_name: await g<string | null>('company_legal_name', null), registered_address: await g<string | null>('company_registered_address', null) },
       support: { hours_text: await g<string | null>('support_hours_text', null), live_chat_provider: await g<string | null>('live_chat_provider', 'tawk') },
       job_options: {
